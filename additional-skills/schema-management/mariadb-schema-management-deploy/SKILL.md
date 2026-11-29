@@ -16,8 +16,21 @@ Assume MariaDB 11.8.
 The deployment script for the target version must already exist
 (`releases/deployment/<schema>_deployment_<version>.sql`), i.e. the release was
 prepared, its update script filled, and the deployment script generated — see
-`mariadb-schema-management-release`. Check what is deployable with
-`msm.get_deployment_script_versions`.
+`mariadb-schema-management-release`.
+
+**Check the project first** with `msm.get_project_information`. Besides the
+settings it returns the versions, as `"x.y.z"`, oldest first:
+
+- `releasedVersions` and `deploymentScriptVersions` (what is deployable);
+- `missingDeploymentScripts`: released versions without a deployment script.
+  Generate each with `msm.generate_deployment_script(version="x.y.z")` before
+  deploying;
+- `unreleasedDeploymentScripts`: deployment scripts of no release. Don't
+  delete or change them yourself: tell the user which versions they are and
+  let them decide.
+
+`msm.deploy_schema` refuses while either list is non-empty, and its refusal
+names the versions.
 
 ## Deploy
 
@@ -59,10 +72,9 @@ with a clear `SIGNAL` error when it cannot safely proceed:
   `backup=True`, a failed upgrade leaves the schema in that state;
 - the current version has no update path in this deployment script.
 
-Inspect the project with `msm.get_last_released_version` /
-`msm.get_released_versions` and `msm.get_deployment_script_versions` /
-`msm.get_last_deployment_version` — all four read the project folder, not the
-server. To see what a server has, query the view through the connection:
+`msm.get_project_information` (`lastReleasedVersion`, `releasedVersions`,
+`deploymentScriptVersions`, the two gap lists) reads the project folder, not
+the server. To see what a server has, query the view through the connection:
 ``db.execute_sql(connection_id=conn, sql="SELECT * FROM `<schema>`.`msm_schema_version`")``.
 
 ## Online ALTER TABLE

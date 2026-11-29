@@ -16,18 +16,14 @@ The `msm.*` tools manage database schemas with MariaDB Schema Management (MSM). 
 
 ## Overview
 
-The MCP server serves the following 23 `msm.*` tools. The last three need a connection, so the server offers them only when it also serves the `db.*` group.
+The MCP server serves the following 19 `msm.*` tools. The last three need a connection, so the server offers them only when it also serves the `db.*` group.
 
 | Tool | Description |
 | --- | --- |
 | `msm.create_project` | Creates a schema project directory, `<schema>.msm.project/`. |
 | `msm.list_projects` | Lists the schema projects of the project list. |
-| `msm.get_project_information` | Returns the project's metadata. |
+| `msm.get_project_information` | Returns the project's settings and versions, and the deployment scripts that are missing or belong to no release. |
 | `msm.set_development_version` | Sets the version in section 910 of the development script. |
-| `msm.get_released_versions` | Lists every released version. |
-| `msm.get_last_released_version` | Returns the most recent release. |
-| `msm.get_last_deployment_version` | Returns the version of the most recent generated deployment script. |
-| `msm.get_deployment_script_versions` | Lists the versions of all generated deployment scripts. |
 | `msm.get_section_sql_content` | Reads one section of a script. |
 | `msm.set_section_sql_content` | Writes one section of a script. |
 | `msm.set_schema_statements` | Adds, changes, and drops schema objects and MariaDB REST Service endpoints from plain `CREATE` and `DROP` statements. |
@@ -67,11 +63,25 @@ Lists the schema projects of the project list. The tool takes no arguments. Each
 
 ## msm.get_project_information
 
-Returns the project's metadata.
+Returns the project's settings from `msm.project.json` and its versions. Versions are given as `"x.y.z"`.
 
 | Argument | Description |
 | --- | --- |
 | `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+
+Besides the settings, the result has these fields:
+
+| Field | Description |
+| --- | --- |
+| `currentDevelopmentVersion` | The version in section 910 of the development script. |
+| `lastReleasedVersion` | The most recent release, or `null` before the first release. |
+| `releasedVersions` | Every released version, oldest first. |
+| `deploymentScriptVersions` | The versions of all generated deployment scripts, oldest first. |
+| `missingDeploymentScripts` | The released versions without a deployment script. Generate each with `msm.generate_deployment_script`. |
+| `unreleasedDeploymentScripts` | The deployment scripts that belong to no release. |
+| `schemaDevelopmentFilePath` | The development script. |
+
+`msm.deploy_schema` refuses to run while `missingDeploymentScripts` or `unreleasedDeploymentScripts` is not empty.
 
 ## msm.set_development_version
 
@@ -80,38 +90,6 @@ Sets the version in section 910 of the development script.
 | Argument | Description |
 | --- | --- |
 | `version` | The development version, as `major.minor.patch`. |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
-
-## msm.get_released_versions
-
-Lists every released version.
-
-| Argument | Description |
-| --- | --- |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
-
-## msm.get_last_released_version
-
-Returns the most recent release.
-
-| Argument | Description |
-| --- | --- |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
-
-## msm.get_last_deployment_version
-
-Returns the version of the most recent generated deployment script.
-
-| Argument | Description |
-| --- | --- |
-| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
-
-## msm.get_deployment_script_versions
-
-Lists the versions of all generated deployment scripts.
-
-| Argument | Description |
-| --- | --- |
 | `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
 
 ## msm.get_section_sql_content
@@ -208,7 +186,7 @@ Run `msm.prepare_release`, then complete the update script, and only then run `m
 
 ## msm.deploy_schema
 
-Deploys a schema version to a server. If the schema exists, it is upgraded to the version.
+Deploys a schema version to a server. If the schema exists, it is upgraded to the version. The tool refuses to run while a released version has no deployment script or a deployment script belongs to no release, and the refusal names the versions. Check both lists with `msm.get_project_information` first.
 
 | Argument | Description |
 | --- | --- |

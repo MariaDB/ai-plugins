@@ -79,11 +79,11 @@ rest.version=rest.version "
 # <object>.<group>.<method> in snake_case, then the MCP tool that wraps it.
 # A word after the object is a group when an entry starts with it.
 COVERED_NESTED_API=" msm.get.project_information=msm.get_project_information \
-msm.get.released_versions=msm.get_released_versions \
-msm.get.last_released_version=msm.get_last_released_version \
-msm.get.last_deployment_version=msm.get_last_deployment_version \
+msm.get.released_versions=msm.get_project_information \
+msm.get.last_released_version=msm.get_project_information \
+msm.get.last_deployment_version=msm.get_project_information \
 msm.get.sql_content_from_section=msm.get_section_sql_content \
-msm.get.deployment_script_versions=msm.get_deployment_script_versions \
+msm.get.deployment_script_versions=msm.get_project_information \
 msm.get.schema_diagrams=msm.get_schema_diagrams \
 msm.set.development_version=msm.set_development_version \
 msm.set.section_sql_content=msm.set_section_sql_content \

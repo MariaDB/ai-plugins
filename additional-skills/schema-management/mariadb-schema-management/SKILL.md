@@ -167,11 +167,14 @@ script, sections **140, 240, 170, 270** become the *body of a stored procedure*
 
 ## The `msm.*` MCP tools
 
-An MCP server serves an agent these 23 `msm.*` tools:
+An MCP server serves an agent these 19 `msm.*` tools:
 
 - **Project:** `msm.create_project`, `msm.list_projects` (with each project's
   `development_version` and `last_released_version`),
-  `msm.get_project_information`.
+  `msm.get_project_information` (the settings and every version:
+  `currentDevelopmentVersion`, `lastReleasedVersion`, `releasedVersions`,
+  `deploymentScriptVersions`, and the gaps that keep `msm.deploy_schema` from
+  running, `missingDeploymentScripts` and `unreleasedDeploymentScripts`).
 - **Sections:** `msm.get_section_sql_content`, `msm.set_section_sql_content`.
 - **Objects and REST (section 180):** `msm.set_schema_statements` takes
   plain SQL, one statement per item: `CREATE` or `DROP` of a table, sequence,
@@ -184,9 +187,8 @@ An MCP server serves an agent these 23 `msm.*` tools:
   `msm.create_schema_diagram`, `msm.layout_schema_diagram`,
   `msm.set_schema_diagram`, `msm.rename_schema_diagram`,
   `msm.remove_schema_diagram`.
-- **Versions:** `msm.set_development_version`, `msm.get_released_versions`,
-  `msm.get_last_released_version`, `msm.get_last_deployment_version`,
-  `msm.get_deployment_script_versions`.
+- **Versions:** `msm.set_development_version`; read them with
+  `msm.get_project_information`.
 - **Release:** `msm.prepare_release`, `msm.generate_deployment_script`.
 - **Need an open `db.connect` connection** (served only with the `db` group):
   `msm.deploy_schema`, `msm.list_live_schema_objects`,
