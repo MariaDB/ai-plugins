@@ -196,6 +196,7 @@ End the answer, after the summary of what you built, with the review link of
 
 ## Guidelines
 
+- Follow the table-design defaults in mariadb-schema-management when adding tables.
 - Only tables, sequences and data go in 140; **everything else** goes in 150 — mixing them
   breaks the deployment script's create/upgrade split.
 - Idempotent objects (150) must use `CREATE OR REPLACE` / `DROP IF EXISTS`.

@@ -62,6 +62,7 @@ msm.create_new_project_folder=msm.create_project \
 msm.list_projects=msm.list_projects \
 msm.drop_schema_object=msm.set_schema_statements \
 msm.drop_rest_object=msm.set_schema_statements \
+msm.edit_schema=msm.edit_schema \
 msm.prepare_release=msm.prepare_release \
 msm.generate_deployment_script=msm.generate_deployment_script \
 msm.deploy_schema=msm.deploy_schema \
@@ -109,7 +110,7 @@ rest.load.content_set=rest.load_content_set "
 # MariaDB VS Code extension only (--gui), never to an agent. Still denied -
 # the server tells agents to work on MSM projects through the msm.* tools
 # only - but the denial names no tool: the user does it in the extension.
-EXTENSION_ONLY_API=" msm.add_project msm.update_project msm.remove_project msm.edit_schema \
+EXTENSION_ONLY_API=" msm.add_project msm.update_project msm.remove_project \
 msm.update_schema_definition msm.split_sections msm.rename_schema \
 msm.online_alter_table msm.dump_rest_sdk msm.import_workbench_model \
 msm.get.online_alter_defaults msm.get.online_alter_settings \

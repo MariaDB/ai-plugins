@@ -16,7 +16,7 @@ The `msm.*` tools manage database schemas with MariaDB Schema Management (MSM). 
 
 ## Overview
 
-The MCP server serves the following 14 `msm.*` tools. The last three need a connection, so the server offers them only when it also serves the `db.*` group.
+The MCP server serves the following 15 `msm.*` tools. The last three need a connection, so the server offers them only when it also serves the `db.*` group.
 
 | Tool | Description |
 | --- | --- |
@@ -27,8 +27,9 @@ The MCP server serves the following 14 `msm.*` tools. The last three need a conn
 | `msm.get_section_sql_content` | Reads one section of a script. |
 | `msm.set_section_sql_content` | Writes one section of a script. |
 | `msm.set_schema_statements` | Adds, changes, and drops schema objects and MariaDB REST Service endpoints from plain `CREATE` and `DROP` statements. |
+| `msm.edit_schema` | Changes schema objects by structured edits, such as one column's definition or a rename. |
 | `msm.get_schema_diagrams` | Reads the diagrams: a summary, one diagram with the schema snapshot, or every row. |
-| `msm.edit_schema_diagram` | Creates, lays out, sets, renames, or removes a diagram. |
+| `msm.edit_schema_diagram` | Creates, lays out, edits, sets, renames, or removes a diagram. |
 | `msm.prepare_release` | Takes a snapshot of the development script and creates the update script. |
 | `msm.generate_deployment_script` | Creates the deployment script that creates or upgrades the schema. |
 | `msm.deploy_schema` | Deploys a schema version to a server. |
@@ -139,14 +140,33 @@ The result's `statements` has one entry for each statement, in order, with its `
 A `CREATE TABLE` for an existing table must be the complete definition. A column that the definition leaves out is dropped, with its data on a deployed server, and a table option such as `ENGINE` or `DEFAULT CHARSET` that it leaves out is removed. `AUTO_INCREMENT=n` is kept. To rename a column, name it in `renames`. If a dropped column and an added column are alike apart from the name, the call is refused and nothing is written, until `renames` names the rename or `dropped_columns` confirms the drop.
 {% endhint %}
 
+## msm.edit_schema
+
+Changes schema objects by structured edits instead of SQL. It is the shorter way to change part of a table, such as one column's type, because it doesn't need the table's complete `CREATE TABLE`. The tool changes the development script and the files it includes, where `msm.set_schema_statements` would, and once the project has a release, it keeps the same migration statements for the next update script. Renamed objects keep their data, and diagrams follow them.
+
+| Argument | Description |
+| --- | --- |
+| `edits` | The edits, applied in order, each an object with its `op` and members. A later edit uses the names that an earlier one gave. |
+| `base_hash` | The `source_hash` of the schema snapshot that the edits were made against, which the summary of `msm.get_schema_diagrams` returns as `schema_definition.source_hash`. The call is refused if the snapshot was made again since: read it again and redo the edits. |
+| `schema_project_path` | The path of the schema project directory. Default: the working directory. Must be in an allowed path. |
+
+The `op` of an edit takes these values: `rename_table`, `rename_view`, `rename_column`, `rename_routine`, `add_table`, `drop_table`, `add_column` (with `after` or `first`), `modify_column` (`table`, `column`, `new_column`), `drop_column`, `set_table_options` (`null` removes an option), `add_index`, `drop_index`, `set_primary_key`, `add_foreign_key`, `drop_foreign_key`, `add_view`, `replace_view`, `drop_view`, `add_routine`, `replace_routine`, `drop_routine`, `add_trigger`, `replace_trigger`, `rename_trigger`, `drop_trigger`, `add_event`, `replace_event`, `rename_event`, `drop_event`, `add_sequence`, `rename_sequence`, and `drop_sequence`. Objects are given in the shape that the schema snapshot of `msm.get_schema_diagrams` has them. A member that an object leaves out takes the snapshot's default, so `modify_column` needs the column's complete definition. A routine edit needs `kind`, `procedure` or `function`, only when both kinds have the name.
+
+Either all edits are written or none is. The result has `rows`, the diagrams view afterwards with the new `source_hash`, the `files` written, the `migration` statements kept for the next update script, and `notes` on what the edits couldn't change.
+
+```json
+{"op": "modify_column", "table": "customers", "column": "email",
+ "new_column": {"name": "email", "type": "VARCHAR(320)", "nullable": false}}
+```
+
 ## Schema Diagram Tools
 
 Section 160 of the development script holds the `msm_schema_diagrams` view. It has one `schema_definition` row with a snapshot of the schema objects that the `CREATE` statements define, and one row for each diagram. The `create` and `layout` actions make the snapshot again first where the development script changed.
 
 | Tool | Arguments | Description |
 | --- | --- | --- |
-| `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. Without `diagram` and `all_rows`, returns the summary: the snapshot's table count and whether it is current, and each diagram's name and counts of figures and connections. With `diagram`, returns that diagram and the snapshot, with its `source_hash`. With `all_rows` set to `True`, returns every row. The picture of an image figure is left out. |
-| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed`, `document`, `new_name`, `schema_project_path` | Changes a diagram. Each action takes only its own arguments, and the tool refuses an argument that belongs to another action, naming the arguments the action takes. Every answer has the `files` written. |
+| `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. Without `diagram` and `all_rows`, returns the summary: the snapshot's table count, whether it is current, and its `source_hash`, and each diagram's name, counts of figures and connections, and `hash`. With `diagram`, returns that diagram, with its `hash`, and the snapshot. With `all_rows` set to `True`, returns every row. The picture of an image figure is left out. |
+| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed`, `document`, `edits`, `base_hash`, `new_name`, `schema_project_path` | Changes a diagram. Each action takes only its own arguments, and the tool refuses an argument that belongs to another action, naming the arguments the action takes. Every answer has the `files` written and, except for `remove`, the diagram's `hash` afterwards. |
 
 The `action` argument of `msm.edit_schema_diagram` takes these values:
 
@@ -154,9 +174,37 @@ The `action` argument of `msm.edit_schema_diagram` takes these values:
 | --- | --- | --- |
 | `create` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events` | Adds a diagram, laid out, of the given tables (default: all tables) and of the views, sequences, routines, and events named. Every foreign key between two tables shown gets a connection. |
 | `layout` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed` | Adds the objects named to a diagram and lays out the figures without a position. With `keep_placed` set to `False`, the tool lays out every figure again. |
-| `set` | `document` | Adds a diagram from an `msm-diagram/1` document, or replaces the diagram of that name. The document carries the name, so `diagram` is refused. A figure without a position is placed by the `layout` action. |
+| `edit` | `diagram`, `edits`, `base_hash` | Changes the stored diagram by edits, applied in order. Either all edits are written or none is. The result's `changed` has one `{type, id, action}` entry for each figure, layer, or connection, with `type` `figure`, `layer`, or `connection` and `action` `added`, `changed`, or `removed`. |
+| `set` | `document`, `base_hash` | Adds a diagram from an `msm-diagram/1` document, or replaces the diagram of that name. The document carries the name, so `diagram` is refused. A figure without a position is placed by the `layout` action. Use it to replace a whole document; use `edit` for other changes. |
 | `rename` | `diagram`, `new_name` | Renames a diagram. A name that another diagram has, compared case-insensitively, is refused. |
 | `remove` | `diagram` | Removes a diagram. |
+
+The `set` and `edit` actions take `base_hash`, the diagram's `hash` from `msm.get_schema_diagrams` or from the last answer. If the stored diagram has another hash, because someone changed it since, the call is refused with "The diagram `X` changed since the version the change was made against": read it again and redo the change. Without `base_hash`, the change applies to the diagram as stored.
+
+### Diagram Edits
+
+The `edit` action names figures by the object that they show: a table, view, or sequence figure by its table, view, or sequence name, and a REST object figure by its `restObject` path. A note, image, or group figure goes by its name. Any figure can also be named by its `id`. A name that more than one figure has is refused, naming their ids. Layers go by name or id.
+
+Coordinates are page coordinates, where `left` grows to the right and `top` grows downwards, also for figures on a layer. The page grows to fit what moved or was added, and a layer that figures are put on grows to cover them. Neither ever shrinks. Adding schema objects to a diagram is done with the `layout` action.
+
+| Op | Members | Description |
+| --- | --- | --- |
+| `move_figures` | `figures`, and `dx` and `dy`, or `left` and `top` | Moves figures by a distance, or to a place. Moved to a place, the figures keep their arrangement, and its top left corner goes there. |
+| `resize_figure` | `figure`, `width`, `height` | Sets a figure's size; `width` or `height` can be left out. |
+| `set_figure` | `figure`, and any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`, `name`, `text` | Changes a figure's settings. `name` is for a note, image, or group figure, and `text` for a note. |
+| `remove_figures` | `figures` | Removes figures and their connections. The objects stay in the schema. |
+| `add_note` | `text`, `left`, `top`, and optionally `width`, `height`, `color` | Adds a note. |
+| `add_layer` | `name`, and optionally `color`, `figures`, `left`, `top`, `width`, `height` | Adds a layer. Give the rectangle with all four of `left`, `top`, `width`, and `height`, or give `figures` alone, and the layer is their bounding box plus a margin. With neither, the op is refused. |
+| `set_layer` | `layer`, and any of `name`, `color`, `left`, `top`, `width`, `height` | Changes a layer. Its figures stay where they are on the page. |
+| `move_layer` | `layer`, `dx`, `dy` | Moves a layer with its figures. |
+| `remove_layer` | `layer` | Removes a layer. Its figures stay where they are on the page. |
+| `put_on_layer` | `figures`, `layer` | Puts figures on a layer, or with `layer` set to `null`, takes them off any layer. They stay where they are on the page. |
+| `set_connection` | `table`, `foreignKey`, and any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit` | Changes the connection of a foreign key, named by the table that owns it. The diagram must have that connection; the `layout` action adds missing ones. |
+
+```json
+[{"op": "move_figures", "figures": ["orders"], "dx": -300, "dy": 0},
+ {"op": "add_layer", "name": "Sales", "figures": ["orders", "customers"]}]
+```
 
 ## msm.prepare_release
 

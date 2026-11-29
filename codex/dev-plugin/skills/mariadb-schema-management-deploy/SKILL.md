@@ -109,6 +109,7 @@ install is unaffected.
 
 ## Guidelines
 
+- Follow the table-design defaults in mariadb-schema-management when adding tables.
 - Deploy the **generated** script only; never a hand-edited deployment file.
 - Use `backup=True` for production upgrades so a failure is recoverable.
 - On large tables or Galera, check the project's `onlineAlter` before an

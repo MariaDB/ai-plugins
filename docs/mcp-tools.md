@@ -16,7 +16,7 @@ that only appears when the migration tooling is installed.
 | Group | Tools | What they do |
 | --- | --- | --- |
 | [`db.*`](#db--connections-and-sql) | 8 | List connections and schemas, describe objects, run SQL |
-| [`msm.*`](#msm--schema-management) | 14 | Versioned schema projects, releases, deployments |
+| [`msm.*`](#msm--schema-management) | 15 | Versioned schema projects, releases, deployments |
 | [`sandbox.*`](#sandbox--throwaway-servers) | 9 | List deployable server versions; deploy, start, stop and delete local instances |
 | [`util.*`](#util--dumps-loads-and-copies) | 10 | Dump, load, export, import and copy data between servers, as background tasks; inspect a dump |
 | [`task.*`](#util--dumps-loads-and-copies) | 3 | Follow, list and cancel those background tasks |
@@ -75,9 +75,8 @@ variables, the current schema, an open transaction — is gone.
 
 MariaDB Schema Management. See
 [Tutorial 6]({{ '/tutorials/versioned-schema-with-msm/' | relative_url }}) for the
-workflow and the section model. These are the 14 tools an agent gets; msm's
-other tools (project settings, schema rename, online `ALTER TABLE`, structured
-edits, …) serve the MariaDB VS Code extension only, which keeps clients with a tool limit (GitHub
+workflow and the section model. These are the 15 tools an agent gets; msm's
+other tools (project settings, schema rename, online `ALTER TABLE`, …) serve the MariaDB VS Code extension only, which keeps clients with a tool limit (GitHub
 Copilot takes 128) within it.
 
 <div class="table-wrap" markdown="1">
@@ -91,13 +90,41 @@ Copilot takes 128) within it.
 | `msm.get_section_sql_content` | `file_path`, `section_id` | Read one section. |
 | `msm.set_section_sql_content` | `file_path`, `section_id`, `sql_content` | Write one section. **Always edit sections through these two** so the banners are never corrupted — but change tables with `set_schema_statements`: a hand edit of section 140 after a release gets no `ALTER`. |
 | `msm.set_schema_statements` | `statements`, `renames`, `dropped_columns`, `expect`, `replaces`, `base_hash`, `schema_project_path` | Takes plain SQL, one statement per item, no `DELIMITER` lines: `CREATE` and `DROP` of tables, sequences, views, routines, triggers and events (named without the schema) and of REST services, schemas, views, procedures and functions, mixed in one call and written all or nothing. `ALTER` and `RENAME` are refused. Adds, replaces or **changes** objects, each in the right section. A changed `CREATE TABLE` must be complete (a left-out column is dropped, a left-out table option removed; `AUTO_INCREMENT=n` is kept); after a release its `ALTER TABLE` is kept for the next update script. `renames` (`{table: {old: new}}`) keeps a renamed column's data; a drop that looks like a rename is refused until `renames` or `dropped_columns` (`{table: [column]}`) says which it is. `base_hash` is optional. An existing sequence is refused. A `DROP` (`DROP TABLE t, u` drops both; `IF EXISTS` skips what the project lacks) is kept for the next update script after a release; it is refused for an object another one needs. REST statements go into section 180 as `CREATE OR REPLACE` (`IF NOT EXISTS` is refused) and must name their service and schema (`ON SERVICE /svc SCHEMA /p`, `FROM SERVICE /svc SCHEMA /p`; relying on `USE REST` is refused); a REST `DROP` removes the item and what is on it, and the next release's section 280 drops it on servers. `replaces` renames a REST object. Each entry of the answer's `statements` has an `action`: `added`, `replaced`, `unchanged`, `dropped` or `skipped`; a refusal names the statement (`Statement 2 ...`). |
-| `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. No arguments: the summary (each diagram's name and counts, and whether the snapshot is current). `diagram`: that diagram and the snapshot (with `source_hash`). `all_rows=True`: every row. |
-| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed`, `document`, `new_name`, `schema_project_path` | `create` (`diagram`, the object lists; all tables by default, laid out), `layout` (`diagram`, the lists, `keep_placed=True`; lays out the unplaced figures, `False`: all), `set` (`document` only, an `msm-diagram/1` document that carries its name), `rename` (`diagram`, `new_name`), `remove` (`diagram`). An argument of another action is refused, naming the ones the action takes. Every answer has `files`. |
+| `msm.edit_schema` | `edits`, `base_hash`, `schema_project_path` | Changes objects by structured edits instead of SQL, applied in order, all or nothing: `modify_column` (`table`, `column`, `new_column`: the whole column as the snapshot has it), `rename_table`, `rename_column`, `add_column`, `drop_column`, `set_table_options`, `add_index`, `set_primary_key`, `add_foreign_key`, … and add, replace, rename and drop ops for views, routines, triggers, events and sequences. `base_hash` (required) is the snapshot's `source_hash` from the `get_schema_diagrams` summary; a stale one is refused. Keeps the same migration statements as `set_schema_statements`; renames keep data and diagrams follow them. Answers with `rows` (the new `source_hash` among them), `files`, `migration`, `notes`. |
+| `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. No arguments: the summary (each diagram's name, counts and `hash`, and whether the snapshot is current, with its `source_hash`). `diagram`: that diagram, with its `hash`, and the snapshot. `all_rows=True`: every row. |
+| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed`, `document`, `edits`, `base_hash`, `new_name`, `schema_project_path` | `create` (`diagram`, the object lists; all tables by default, laid out), `layout` (`diagram`, the lists, `keep_placed=True`; adds objects and lays out the unplaced figures, `False`: all), `edit` (`diagram`, `edits`, `base_hash`; see below), `set` (`document`, `base_hash`; replaces the whole `msm-diagram/1` document, which carries its name), `rename` (`diagram`, `new_name`), `remove` (`diagram`). An argument of another action is refused, naming the ones the action takes. Every answer has `files` and, but for `remove`, the diagram's `hash`. `set` and `edit` refuse a stale `base_hash`: "The diagram `X` changed since the version the change was made against". |
 | `msm.prepare_release` | `version`, `next_version`, `schema_project_path`, … | Snapshots the development script and creates the update script, holding the statements `set_schema_statements` kept, plus the REST removals in section 280. |
 | `msm.generate_deployment_script` | `version`, `schema_project_path`, `overwrite_existing` | Composes the create-or-upgrade artifact. Run **after** completing the update script. |
 | `msm.deploy_schema` | `connection_id`, `version`, `schema_project_path`, `backup`, `backup_directory`, `online_alter` | Applies a version to a live server, running each upgrade `ALTER TABLE` online where the server allows. Needs an open `db.connect` connection. Refused while `get_project_information` lists missing or unreleased deployment scripts; the refusal names the versions. |
 | `msm.list_live_schema_objects` | `connection_id`, `schema` | The objects of a schema on a server that `import_live_schema` can import, and the version msm deployed there. |
 | `msm.import_live_schema` | `connection_id`, `schema`, `target_path`, `objects`, … | Creates a project from a schema on a server (no data, users or grants), as a background task — follow it with `task.get`. |
+
+</div>
+
+`msm.edit_schema_diagram(action="edit")` changes only what its `edits` name, so
+it leaves alone what the user changed in the MariaDB VS Code extension meanwhile.
+Figures are named by their object (a table, view or sequence name; a REST
+object figure by its `restObject` path), others by `name`, any by `id`; a name
+more than one figure has is refused. Layers go by name or id. Coordinates are
+page coordinates (`left` right, `top` down), also for figures on a layer. The
+page, and a layer figures are put on, grow to fit and never shrink. The answer's
+`changed` lists `{type: figure|layer|connection, id, action: added|changed|removed}`.
+
+<div class="table-wrap" markdown="1">
+
+| Op | Members |
+| --- | --- |
+| `move_figures` | `figures`, and `dx`, `dy` or `left`, `top` (the group keeps its arrangement) |
+| `resize_figure` | `figure`, `width` and/or `height` |
+| `set_figure` | `figure`, any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`; `name` (note, image, group figures), `text` (notes) |
+| `remove_figures` | `figures`; their connections go too |
+| `add_note` | `text`, `left`, `top`, optional `width`, `height`, `color` |
+| `add_layer` | `name`, optional `color`, and `figures` (the layer is their bounding box) or all of `left`, `top`, `width`, `height`; refused with neither |
+| `set_layer` | `layer`, any of `name`, `color`, `left`, `top`, `width`, `height` |
+| `move_layer` | `layer`, `dx`, `dy`; its figures move with it |
+| `remove_layer` | `layer`; its figures stay where they are on the page |
+| `put_on_layer` | `figures`, `layer` (`null`: off any layer); they keep their page position |
+| `set_connection` | `table`, `foreignKey`, any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit`; only for a connection the diagram has (`layout` adds missing ones) |
 
 </div>
 

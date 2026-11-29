@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-develop
-description: "Develop the next version of a MariaDB Schema Management (MSM) schema in development/<schema>_next.sql: add, change and drop tables, views, routines, triggers, events, sequences and REST endpoints with plain CREATE and DROP statements sent to msm.set_schema_statements (a changed CREATE TABLE becomes the ALTER TABLE of the next update script; renames keeps a renamed column's data), create and lay out schema diagrams, edit data and grants by section, and keep large sections in SOURCE-included files under development/sections/. Use when evolving an existing MSM schema, editing the _next.sql script, adding, renaming, changing or dropping tables, columns, keys or other schema objects, working on an MSM schema diagram, or splitting a growing script. Read mariadb-schema-management first for the section model."
+description: "Develop the next version of a MariaDB Schema Management (MSM) schema in development/<schema>_next.sql: add, change and drop tables, views, routines, triggers, events, sequences and REST endpoints with plain CREATE and DROP statements sent to msm.set_schema_statements (a changed CREATE TABLE becomes the next update script's ALTER TABLE), change one column, key or name with msm.edit_schema, create, lay out and edit schema diagrams (move, resize, color, notes, layers, connections) with msm.edit_schema_diagram, edit data and grants by section, and keep large sections in SOURCE-included files under development/sections/. Use when evolving an existing MSM schema, editing the _next.sql script, adding, renaming, changing or dropping tables, columns, keys or other schema objects, working on an MSM schema diagram (\"move orders to the left\", \"put these on a layer\"), or splitting a growing script. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Developing the Next Version
@@ -12,6 +12,25 @@ This skill covers changing the schema and its REST endpoints with
 sections, and the **SOURCE breakout** files that keep the script maintainable. See
 `mariadb-schema-management` for the section model. Assume MariaDB 11.8.
 
+## Requests from the MariaDB extension
+
+The MariaDB VS Code extension follows the project's files and redraws a
+diagram when they change, so the `msm.*` tools are all a request about an open
+diagram needs. A request may begin with a line like this, which the extension's
+agent integration adds:
+
+```text
+[MSM diagram "Orders" of /path/shop.msm.project; selected: orders, customers]
+```
+
+It names the project folder (pass it as `schema_project_path`), the diagram
+(`diagram=`), and the figures the user has selected, which are what "this",
+"these" or "them" mean in the request. The selected names are figure names as
+`msm.edit_schema_diagram(action="edit")` takes them: tables, views and
+sequences by their object's name. Without such a line, find the project with
+`msm.list_projects` and the diagram with `msm.get_schema_diagrams()`, and ask
+when more than one fits.
+
 ## Iterating on `_next.sql`
 
 Change schema objects and REST endpoints with `msm.set_schema_statements`,
@@ -22,6 +41,10 @@ remove one. Edit the rest by section, with `msm.get_section_sql_content` /
 
 - **Tables and sequences** → `msm.set_schema_statements` (it writes section
   140). Base data (`INSERT`s) → section 140 by hand.
+- **One column, key, index or name** ("make `customers.email`
+  `VARCHAR(320)`", "rename `orders.date` to `ordered_at`") →
+  `msm.edit_schema`, which changes just that, without the whole `CREATE
+  TABLE` (see "Small changes: `msm.edit_schema`").
 - **Views, routines, triggers, events** → `msm.set_schema_statements` (it
   writes section 150 in the form that runs again). The target's section 150
   runs in full on every deployment, so upgraded schemas get them too.
@@ -147,6 +170,64 @@ so a backfill has to run before a foreign key on it. Changes you make by hand
 (base data, a changed sequence, an edit of section 140) are not kept: their
 migration is still yours to write at release time.
 
+## Small changes: `msm.edit_schema`
+
+`msm.edit_schema` changes objects by structured edits instead of SQL: one
+column's type, a rename, a key or index, a table option. It is the shorter way
+for a change to part of a table, since `msm.set_schema_statements` needs the
+table's whole `CREATE TABLE`. It writes the same places and, after a release,
+keeps the same migration statements for the next update script. Renames keep
+the data, and diagrams follow renamed objects.
+
+1. Read `msm.get_schema_diagrams()` (the summary). Its
+   `schema_definition.source_hash` is the `base_hash` the call needs.
+2. For a change to an existing column, read the column as the snapshot has it:
+   `msm.get_schema_diagrams(diagram=)` returns the snapshot as the
+   `schema_definition` row; its `document.tables[].columns[]` are the columns.
+3. Send the edits, applied in order (a later edit uses the names an earlier
+   one gave), all or nothing:
+
+   ```text
+   msm.edit_schema(
+       schema_project_path="/path/shop.msm.project",
+       base_hash="<schema_definition.source_hash>",
+       edits=[
+           {"op": "modify_column", "table": "customers", "column": "email",
+            "new_column": {"name": "email", "type": "VARCHAR(320)",
+                           "nullable": False}},
+           {"op": "rename_column", "table": "orders", "column": "date",
+            "new_name": "ordered_at"},
+       ],
+   )
+   ```
+
+- `modify_column`'s `new_column` is the **whole** column, as the snapshot
+  has it, with the change made: a member left out takes its default, so a
+  column sent with only its new type loses its `NOT NULL`, default and
+  comment. Copy the snapshot's column and change what the user asked for.
+- The ops: `rename_table` (`table`, `new_name`), `rename_view`,
+  `rename_column` (`table`, `column`, `new_name`), `rename_routine`
+  (`routine`, `new_name`, `kind`), `add_table` (`table`), `drop_table`,
+  `add_column` (`table`, `column`, `after` or `first`), `modify_column`
+  (`table`, `column`, `new_column`), `drop_column` (`table`, `column`),
+  `set_table_options` (`table`, `options`; `null` removes one), `add_index`
+  (`table`, `index`), `drop_index` (`table`, and `name`, or `kind`
+  `"primary"`, or `columns`), `set_primary_key` (`table`, `columns`),
+  `add_foreign_key` (`table`, `foreign_key`), `drop_foreign_key` (`table`,
+  and `name` or `columns`), and add, replace, rename and drop ops for views,
+  routines, triggers, events and sequences. `kind` (`"procedure"` or
+  `"function"`) is needed only when both kinds have the name. Objects are
+  given in the snapshot's shape.
+- msm picks where the statements go; an edit gives no position or form.
+- A stale `base_hash` is refused because the script changed since the
+  snapshot was made: read the summary again, redo the edits against the new
+  snapshot and send them again.
+- The answer has `rows` (the snapshot and diagrams afterwards, with the new
+  `source_hash` for a next call), `files`, `migration`, `migration_file` and
+  `notes` to check (`still-referenced`, `no-migration`, `name-in-string`, ...).
+- To add a new object, or to change many parts of a table at once, plain SQL
+  through `msm.set_schema_statements` is usually simpler.
+
 ## REST endpoints in an MSM project
 
 An MSM project's REST endpoints live in its section 180, which every
@@ -214,7 +295,9 @@ the project out. For the REST DDL itself (the
    `restObject` exactly as section 180 writes them, and a `left`/`top` clear of
    the other figures, as the layout never places or moves them) and send the
    whole document back with `msm.edit_schema_diagram(action="set",
-   document=...)`. Then end with the review
+   document=..., base_hash=<the hash the read returned with the diagram's
+   row>)`. This is the one thing `set` is still for; move or restyle these
+   figures later with `action="edit"`. Then end with the review
    link (see "Handing the project back" in `mariadb-schema-management`).
 
 msm checks that nothing but the given items changed, writes everything or
@@ -240,8 +323,8 @@ auth app links. Keep the rest on the server, not in the project:
 
 The MCP server serves some msm tools to the MariaDB VS Code extension only, so
 an agent doesn't have them: the project settings (`msm.project.json`), renaming
-the schema, splitting sections, structured edits, object templates, online
-`ALTER TABLE`, and diagram pictures. When the user asks to change a project
+the schema, splitting sections, object templates, online `ALTER TABLE`, and
+diagram pictures. When the user asks to change a project
 setting or rename the schema, say that it is done in the MariaDB extension and
 give the review link (see "Handing the project back" in
 `mariadb-schema-management`). Never edit `msm.project.json` or section 160 by
@@ -252,21 +335,105 @@ command line skips the check on which projects the user lets LLMs work on.
 
 Make and change the diagrams of section 160 through two tools, never in the
 SQL. Read with `msm.get_schema_diagrams`: start with the summary (no
-arguments: each diagram's name and counts, and whether the snapshot is
-current), then read one diagram by name. Change with
-`msm.edit_schema_diagram(action=...)`; each action takes only its own
-arguments, and a refusal says which ones those are. Every answer has `files`
-(the files written).
+arguments: each diagram's name, its counts of figures and connections, and its
+`hash`, and whether the snapshot is current, with its `source_hash`), then read
+one diagram by name. Change with `msm.edit_schema_diagram(action=...)`; each
+action takes only its own arguments, and a refusal says which ones those are.
+Every answer has `files` (the files written) and, but for `remove`, the
+diagram's `hash` afterwards.
 
 | Task | Call |
 | --- | --- |
 | List | `msm.get_schema_diagrams()`: the summary |
-| Read one | `msm.get_schema_diagrams(diagram=)`: that diagram and the schema snapshot (an image figure's picture is left out); `all_rows=True` reads every row |
+| Read one | `msm.get_schema_diagrams(diagram=)`: the schema snapshot row and that diagram's row, with its `hash` (an image figure's picture is left out); `all_rows=True` reads every row |
 | New diagram | `msm.edit_schema_diagram(action="create", diagram=, tables=, views=, sequences=, routines=, events=)`: all tables by default, laid out; the other objects only when named |
 | Add objects, tidy up | `msm.edit_schema_diagram(action="layout", diagram=, tables=, views=, sequences=, routines=, events=, keep_placed=True)`: places the figures without a position; `keep_placed=False` lays all out again |
-| Change by hand | `msm.edit_schema_diagram(action="set", document=)`, no `diagram` (the document carries its name): an `msm-diagram/1` document; figure types `TableFigure` (its card lists the table's triggers unless `triggersExpanded` is false), `ViewFigure`, `SequenceFigure`, `RoutineGroupFigure` (`routines`), `EventGroupFigure` (`events`), `RestObjectFigure` (`restService`, `restSchema`, `restObject`: the paths as section 180 writes them), `NoteFigure`, `ImageFigure`; a figure without `left`/`top` is placed by the layout; an `ImageFigure` sent without its picture keeps the stored one |
+| Move, resize, restyle, notes, layers, connections | `msm.edit_schema_diagram(action="edit", diagram=, edits=[...], base_hash=)`: see "Editing a diagram" |
+| Replace the whole document | `msm.edit_schema_diagram(action="set", document=, base_hash=)`, no `diagram` (the document carries its name). Only for what `edit` and `layout` can't do, adding REST object figures; see the document format below |
 | Rename | `msm.edit_schema_diagram(action="rename", diagram=, new_name=)`: refused for a name another diagram has, compared case-insensitively |
 | Remove | `msm.edit_schema_diagram(action="remove", diagram=)` |
+
+### Editing a diagram
+
+Change a diagram with `action="edit"`, never by reading the document,
+changing it and sending it back with `set`: `edit` changes only what the
+edits name, so it can't undo what the user just did in the extension.
+
+```text
+msm.edit_schema_diagram(
+    action="edit",
+    schema_project_path="/path/shop.msm.project",
+    diagram="Orders",
+    base_hash="<the diagram's hash>",
+    edits=[
+        {"op": "move_figures", "figures": ["orders"], "dx": -300, "dy": 0},
+        {"op": "add_layer", "name": "Sales", "figures": ["orders", "customers"]},
+    ],
+)
+```
+
+- **Edits apply in order, all or nothing**: one refused edit writes nothing.
+- **Name figures by their object**: a table, view or sequence figure by the
+  table's, view's or sequence's name, a REST object figure by its
+  `restObject` path, a note, image or group figure by its `name`. Any figure
+  can also be named by its `id`. A name more than one figure has is refused,
+  naming their ids: send the id then. **Layers** go by name or id.
+- **Coordinates are page coordinates**: `left` grows to the right, `top`
+  downwards, for every figure, also one on a layer (msm converts). In the
+  document `msm.get_schema_diagrams` returns, a figure on a layer has
+  `left`/`top` relative to its layer: its page position is its own plus its
+  layer's.
+- **The page grows** to fit what moved or was added. A layer that figures are
+  put on or moved within grows to cover them; neither ever shrinks.
+- **`base_hash`**: pass the diagram's `hash` from the summary, the read, or
+  the last answer. When the user changed the diagram since (it is open in the
+  extension), the call is refused with "The diagram `X` changed since the
+  version the change was made against": read it again and redo the change
+  against what is there now. Each answer's `hash` is the `base_hash` of the
+  next call.
+- **The answer** has `changed`: one `{type, id, action}` per figure, layer or
+  connection, with `type` `figure`, `layer` or `connection` and `action`
+  `added`, `changed` or `removed`. A new note or layer's `id` is there.
+
+The ops:
+
+| Op | Members |
+| --- | --- |
+| `move_figures` | `figures`, and `dx` and `dy` (move by), or `left` and `top` (the figures keep their arrangement, and its top left corner goes there) |
+| `resize_figure` | `figure`, `width` and/or `height` (the figure then keeps that size) |
+| `set_figure` | `figure` and any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`; `name` for a note, image or group figure; `text` for a note |
+| `remove_figures` | `figures`; their connections go too. The objects stay in the schema |
+| `add_note` | `text`, `left`, `top`, and optionally `width`, `height`, `color` |
+| `add_layer` | `name`, optionally `color`, and `figures` or the rectangle `left`, `top`, `width`, `height` (all four). With `figures` and no rectangle the layer is their bounding box plus a margin; with neither, refused |
+| `set_layer` | `layer` and any of `name`, `color`, `left`, `top`, `width`, `height`; its figures stay where they are on the page |
+| `move_layer` | `layer`, `dx`, `dy`; its figures move with it |
+| `remove_layer` | `layer`; its figures stay where they are on the page |
+| `put_on_layer` | `figures`, `layer` (`null` takes them off any layer); they stay where they are on the page, and the layer grows to cover them |
+| `set_connection` | `table` (the table owning the foreign key), `foreignKey`, and any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit`. Only for a connection the diagram has; `action="layout"` adds the missing ones |
+
+**Relative requests** ("move orders to the left", "put customers below
+orders", "make room between these"): read the diagram with
+`msm.get_schema_diagrams(diagram=)`, work out the figures' page positions and
+sizes, and move by a delta (`dx`, `dy`) far enough to clear the figures in
+the way, keeping the others where they are. "To the left" means a negative
+`dx`, "up" a negative `dy`. For "next to X" or "below X", compute `left` and
+`top` from X's position and size, with a gap of about 40.
+
+**Showing more objects** is not an edit: add tables, views, sequences,
+routines and events with `action="layout"`, which places them and adds their
+connections.
+
+### The `msm-diagram/1` document
+
+What `msm.get_schema_diagrams(diagram=)` returns and `set` takes: `name`,
+`width`, `height`, `layers`, `figures` and `connections`. Figure types:
+`TableFigure` (`table`; its card lists the table's triggers unless
+`triggersExpanded` is false), `ViewFigure` (`view`), `SequenceFigure`
+(`sequence`), `RoutineGroupFigure` (`routines`), `EventGroupFigure`
+(`events`), `RestObjectFigure` (`restService`, `restSchema`, `restObject`:
+the paths as section 180 writes them), `NoteFigure` (`text`), `ImageFigure`.
+A figure without `left`/`top` is placed by the layout; an `ImageFigure` sent
+without its picture keeps the stored one.
 
 - **REST object figures** are added only with the `set` action (see "REST
   endpoints in an MSM project", step 5). The layout never places or moves
@@ -286,7 +453,10 @@ or events, add them to the project's diagram with
 `msm.edit_schema_diagram(action="layout", diagram=, tables=, views=, ...)`,
 which places them and runs the automatic layout on them. A project without a diagram gets one as in
 `mariadb-schema-management-create`, step 4, unless the user doesn't want one.
-Then end the answer with a review link to each diagram you created or changed,
+
+**End with the review link**, also after an `edit`, even when the diagram is
+already open in the extension, which redraws it by itself. End the answer with
+a review link to each diagram you created or changed,
 or, when no diagram was created or changed, one link to the project alone
 (see "Handing the project back" in `mariadb-schema-management`).
 

@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management
-description: "Overview of managing a MariaDB database schema across its whole lifecycle with the MariaDB Schema Management (MSM) plugin via the mariadb-shell MCP server — the versioned schema project, the MSM section model, and the create → develop → release → deploy workflow. Use when asked to create a maintainable/versioned MariaDB schema, put an existing schema under version control, manage schema migrations/upgrades/releases, or deploy/update a schema on a server; then read the focused sub-skill for the specific step."
+description: "Overview of managing a MariaDB database schema across its whole lifecycle with the MariaDB Schema Management (MSM) plugin via the mariadb-shell MCP server — the versioned schema project, the MSM section model, and the create → develop → release → deploy workflow. Use when asked to create a maintainable/versioned MariaDB schema, put an existing schema under version control, manage schema migrations/upgrades/releases, or deploy/update a schema on a server, or when a request starts with an [MSM diagram ...] line from the MariaDB VS Code extension; then read the focused sub-skill for the specific step."
 ---
 
 # MariaDB Schema Management (MSM) — Overview
@@ -167,7 +167,7 @@ script, sections **140, 240, 170, 270** become the *body of a stored procedure*
 
 ## The `msm.*` MCP tools
 
-An MCP server serves an agent these 14 `msm.*` tools:
+An MCP server serves an agent these 15 `msm.*` tools:
 
 - **Project:** `msm.create_project`, `msm.list_projects` (with each project's
   `development_version` and `last_released_version`),
@@ -183,11 +183,15 @@ An MCP server serves an agent these 14 `msm.*` tools:
   A changed `CREATE TABLE` changes the table and keeps the `ALTER TABLE` for
   the next update script; a released `DROP` is kept for it too. Never use
   `msm.set_section_sql_content` for objects or REST items.
+  `msm.edit_schema` changes part of an object by structured edits (one
+  column's definition, a rename, a key or index) against the snapshot's
+  `source_hash`.
 - **Diagrams:** `msm.get_schema_diagrams` reads them (no arguments: the
   summary, each diagram's name and counts; `diagram=`: that diagram and the
-  schema snapshot; `all_rows=True`: every row). `msm.edit_schema_diagram`
-  changes them, with `action` `create`, `layout`, `set`, `rename` or
-  `remove`.
+  schema snapshot; `all_rows=True`: every row), each with its `hash`.
+  `msm.edit_schema_diagram` changes them, with `action` `create`, `layout`,
+  `edit` (move, resize and restyle figures, notes, layers, connections, by
+  ops against the diagram's `hash`), `set`, `rename` or `remove`.
 - **Versions:** `msm.set_development_version`; read them with
   `msm.get_project_information`.
 - **Release:** `msm.prepare_release`, `msm.generate_deployment_script`.
@@ -197,7 +201,7 @@ An MCP server serves an agent these 14 `msm.*` tools:
   with `task.get`, stop it with `task.cancel`.
 
 The other msm tools (project settings and the project list's management,
-schema rename, section splitting, structured edits, object templates, online
+schema rename, section splitting, object templates, online
 `ALTER TABLE` and its settings, the snapshot refresh
 (`msm.update_schema_definition`), diagram pictures, the REST SDK, the MySQL
 Workbench import)
@@ -209,9 +213,16 @@ and the tools keep the schema snapshot, the diagrams and the next update
 script in step.
 
 Every tool that reads the structure of the SQL — `msm.set_schema_statements`,
-the diagram tools, the live-schema import
+`msm.edit_schema`, the diagram tools, the live-schema import
 and `msm.prepare_release` — needs the MariaDB SQL language server's binary
 `mariadb-lsp`, installed with the MariaDB Shell; without it the call fails.
+
+A request that begins with a line like `[MSM diagram "Orders" of
+/path/shop.msm.project; selected: orders, customers]` comes from the MariaDB
+VS Code extension: it names the project, the diagram and the figures the user
+means by "this". Changing such a diagram ("move orders to the left", "put
+these on a layer Sales", "make customers.email VARCHAR(320)") is covered in
+`mariadb-schema-management-develop`.
 
 ## Handing the project back: the review link
 
@@ -261,6 +272,17 @@ and, for the project alone:
 Describe the link only as a way to review the project in the MariaDB
 extension. The first click may show an editor prompt asking to allow the
 MariaDB extension to open the URI, and an older extension ignores the link.
+
+## Table design defaults
+
+Unless the user specifies otherwise, use MariaDB's native
+`UUID NOT NULL DEFAULT UUID_v7()` for surrogate primary keys on
+new tables likely to be exposed to client applications.
+
+Use `UUID` for corresponding foreign-key columns. Preserve appropriate
+natural and composite primary keys, especially on junction tables.
+
+Do not change an existing table's primary-key strategy unless requested.
 
 ## See Also
 
