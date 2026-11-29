@@ -478,7 +478,7 @@ def test_step6_diagram_shows_every_table(workflow):
     diagrams = _diagrams(proj)
     assert diagrams, (
         "section 160 of the development script holds no msm-diagram/1 diagram — "
-        "the agent did not create one (msm.create_schema_diagram)."
+        "the agent did not create one (msm.edit_schema_diagram, action create)."
         f"{workflow['diagnostics']}"
     )
     shown = _diagram_tables(diagrams)
@@ -486,7 +486,7 @@ def test_step6_diagram_shows_every_table(workflow):
     assert not missing, (
         f"the diagrams {sorted(diagrams)} lack table figures for {missing} "
         f"(shown: {sorted(shown)}) — new tables were not added with "
-        f"msm.layout_schema_diagram.{workflow['diagnostics']}"
+        f"msm.edit_schema_diagram's layout action.{workflow['diagnostics']}"
     )
 
 

@@ -160,10 +160,12 @@ Use whatever development version you intend to release first; MSM starts a fresh
 Once the schema is written, give the project a diagram that shows it, unless
 the user said they don't want one. Put **every** object of the schema on it:
 the tables, and the views, sequences, routines and events by name (the
-snapshot of `msm.get_schema_diagrams` lists them):
+schema snapshot lists them: read it with
+`msm.get_schema_diagrams(all_rows=True)` while the project has no diagram):
 
 ```text
-msm.create_schema_diagram(
+msm.edit_schema_diagram(
+    action="create",
     diagram="Main Diagram",
     views=["note_titles"],          # all views
     sequences=[...],                # all sequences
@@ -172,12 +174,12 @@ msm.create_schema_diagram(
 )                                   # tables: all by default
 ```
 
-`msm.create_schema_diagram` places the figures and runs the automatic layout
-in the same call: tables in layers along their foreign keys, with every
+`action="create"` places the figures and runs the automatic layout in the
+same call: tables in layers along their foreign keys, with every
 foreign key drawn, and the views, sequences and the routine and event groups
 below them. If objects were left out or added afterwards, add them with
-`msm.layout_schema_diagram(diagram, tables=, views=, sequences=, routines=,
-events=)`, which lays out the new figures. Call it with `keep_placed=False` to
+`msm.edit_schema_diagram(action="layout", diagram=, tables=, views=,
+sequences=, routines=, events=)`, which lays out the new figures. Call it with `keep_placed=False` to
 lay the whole diagram out again.
 
 - A project imported from a server has no diagram: create one as above.

@@ -16,7 +16,7 @@ The `msm.*` tools manage database schemas with MariaDB Schema Management (MSM). 
 
 ## Overview
 
-The MCP server serves the following 19 `msm.*` tools. The last three need a connection, so the server offers them only when it also serves the `db.*` group.
+The MCP server serves the following 14 `msm.*` tools. The last three need a connection, so the server offers them only when it also serves the `db.*` group.
 
 | Tool | Description |
 | --- | --- |
@@ -27,13 +27,8 @@ The MCP server serves the following 19 `msm.*` tools. The last three need a conn
 | `msm.get_section_sql_content` | Reads one section of a script. |
 | `msm.set_section_sql_content` | Writes one section of a script. |
 | `msm.set_schema_statements` | Adds, changes, and drops schema objects and MariaDB REST Service endpoints from plain `CREATE` and `DROP` statements. |
-| `msm.list_schema_diagrams` | Lists the project's schema diagrams. |
-| `msm.get_schema_diagrams` | Returns the schema snapshot and the diagrams. |
-| `msm.create_schema_diagram` | Adds a diagram of the schema's objects, laid out. |
-| `msm.layout_schema_diagram` | Adds objects to a diagram and lays its figures out. |
-| `msm.set_schema_diagram` | Adds a diagram from a document, or replaces the one of that name. |
-| `msm.rename_schema_diagram` | Renames a diagram. |
-| `msm.remove_schema_diagram` | Removes a diagram. |
+| `msm.get_schema_diagrams` | Reads the diagrams: a summary, one diagram with the schema snapshot, or every row. |
+| `msm.edit_schema_diagram` | Creates, lays out, sets, renames, or removes a diagram. |
 | `msm.prepare_release` | Takes a snapshot of the development script and creates the update script. |
 | `msm.generate_deployment_script` | Creates the deployment script that creates or upgrades the schema. |
 | `msm.deploy_schema` | Deploys a schema version to a server. |
@@ -146,17 +141,22 @@ A `CREATE TABLE` for an existing table must be the complete definition. A column
 
 ## Schema Diagram Tools
 
-Section 160 of the development script holds the `msm_schema_diagrams` view. It has one `schema_definition` row with a snapshot of the schema objects that the `CREATE` statements define, and one row for each diagram. The diagram tools make the snapshot again first where the development script changed.
+Section 160 of the development script holds the `msm_schema_diagrams` view. It has one `schema_definition` row with a snapshot of the schema objects that the `CREATE` statements define, and one row for each diagram. The `create` and `layout` actions make the snapshot again first where the development script changed.
 
 | Tool | Arguments | Description |
 | --- | --- | --- |
-| `msm.list_schema_diagrams` | `schema_project_path` | Lists the diagrams with their figures and connections, and whether the snapshot is current. |
-| `msm.get_schema_diagrams` | `schema_project_path`, `diagram` | Returns the rows of the view: the snapshot, with its `source_hash`, and the diagrams, or only the named diagram with the snapshot. The picture of an image figure is left out. |
-| `msm.create_schema_diagram` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `schema_project_path` | Adds a diagram, laid out, of the given tables (default: all tables) and of the views, sequences, routines, and events named. Every foreign key between two tables shown gets a connection. |
-| `msm.layout_schema_diagram` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed`, `schema_project_path` | Adds the objects named to a diagram and lays out the figures without a position. With `keep_placed` set to `False`, the tool lays out every figure again. |
-| `msm.set_schema_diagram` | `document`, `schema_project_path` | Adds a diagram from an `msm-diagram/1` document, or replaces the diagram of that name. A figure without a position is placed by `msm.layout_schema_diagram`. |
-| `msm.rename_schema_diagram` | `diagram`, `new_name`, `schema_project_path` | Renames a diagram. A name that another diagram has, compared case-insensitively, is refused. |
-| `msm.remove_schema_diagram` | `diagram`, `schema_project_path` | Removes a diagram. |
+| `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. Without `diagram` and `all_rows`, returns the summary: the snapshot's table count and whether it is current, and each diagram's name and counts of figures and connections. With `diagram`, returns that diagram and the snapshot, with its `source_hash`. With `all_rows` set to `True`, returns every row. The picture of an image figure is left out. |
+| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed`, `document`, `new_name`, `schema_project_path` | Changes a diagram. Each action takes only its own arguments, and the tool refuses an argument that belongs to another action, naming the arguments the action takes. Every answer has the `files` written. |
+
+The `action` argument of `msm.edit_schema_diagram` takes these values:
+
+| Action | Arguments | Description |
+| --- | --- | --- |
+| `create` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events` | Adds a diagram, laid out, of the given tables (default: all tables) and of the views, sequences, routines, and events named. Every foreign key between two tables shown gets a connection. |
+| `layout` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `keep_placed` | Adds the objects named to a diagram and lays out the figures without a position. With `keep_placed` set to `False`, the tool lays out every figure again. |
+| `set` | `document` | Adds a diagram from an `msm-diagram/1` document, or replaces the diagram of that name. The document carries the name, so `diagram` is refused. A figure without a position is placed by the `layout` action. |
+| `rename` | `diagram`, `new_name` | Renames a diagram. A name that another diagram has, compared case-insensitively, is refused. |
+| `remove` | `diagram` | Removes a diagram. |
 
 ## msm.prepare_release
 

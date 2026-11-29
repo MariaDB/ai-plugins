@@ -167,7 +167,7 @@ script, sections **140, 240, 170, 270** become the *body of a stored procedure*
 
 ## The `msm.*` MCP tools
 
-An MCP server serves an agent these 19 `msm.*` tools:
+An MCP server serves an agent these 14 `msm.*` tools:
 
 - **Project:** `msm.create_project`, `msm.list_projects` (with each project's
   `development_version` and `last_released_version`),
@@ -183,10 +183,11 @@ An MCP server serves an agent these 19 `msm.*` tools:
   A changed `CREATE TABLE` changes the table and keeps the `ALTER TABLE` for
   the next update script; a released `DROP` is kept for it too. Never use
   `msm.set_section_sql_content` for objects or REST items.
-- **Diagrams:** `msm.list_schema_diagrams`, `msm.get_schema_diagrams`,
-  `msm.create_schema_diagram`, `msm.layout_schema_diagram`,
-  `msm.set_schema_diagram`, `msm.rename_schema_diagram`,
-  `msm.remove_schema_diagram`.
+- **Diagrams:** `msm.get_schema_diagrams` reads them (no arguments: the
+  summary, each diagram's name and counts; `diagram=`: that diagram and the
+  schema snapshot; `all_rows=True`: every row). `msm.edit_schema_diagram`
+  changes them, with `action` `create`, `layout`, `set`, `rename` or
+  `remove`.
 - **Versions:** `msm.set_development_version`; read them with
   `msm.get_project_information`.
 - **Release:** `msm.prepare_release`, `msm.generate_deployment_script`.
@@ -233,7 +234,7 @@ Write it **always as a Markdown link, never a bare URL**, exactly in this form:
 - `P` is the **absolute** path of the `<schema>.msm.project` folder (the one
   holding `msm.project.json`), percent-encoded whole as `encodeURIComponent`
   does: `/` → `%2F`, space → `%20`; on Windows also `:` → `%3A` and `\` → `%5C`.
-- `D` is the diagram's name as `msm.list_schema_diagrams` lists it, encoded the
+- `D` is the diagram's name as `msm.get_schema_diagrams` lists it, encoded the
   same way.
 - Give one link for each diagram you created or changed. A new project gets
   its diagram before the link (see `mariadb-schema-management-create`, step

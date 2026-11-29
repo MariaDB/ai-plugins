@@ -213,7 +213,8 @@ the project out. For the REST DDL itself (the
    one `RestObjectFigure` per REST object (`restService`, `restSchema`,
    `restObject` exactly as section 180 writes them, and a `left`/`top` clear of
    the other figures, as the layout never places or moves them) and send the
-   whole document back with `msm.set_schema_diagram`. Then end with the review
+   whole document back with `msm.edit_schema_diagram(action="set",
+   document=...)`. Then end with the review
    link (see "Handing the project back" in `mariadb-schema-management`).
 
 msm checks that nothing but the given items changed, writes everything or
@@ -249,19 +250,26 @@ command line skips the check on which projects the user lets LLMs work on.
 
 ## Schema diagrams
 
-Make and change the diagrams of section 160 through the tools, never in the SQL:
+Make and change the diagrams of section 160 through two tools, never in the
+SQL. Read with `msm.get_schema_diagrams`: start with the summary (no
+arguments: each diagram's name and counts, and whether the snapshot is
+current), then read one diagram by name. Change with
+`msm.edit_schema_diagram(action=...)`; each action takes only its own
+arguments, and a refusal says which ones those are. Every answer has `files`
+(the files written).
 
-| Task | Tool |
+| Task | Call |
 | --- | --- |
-| New diagram | `msm.create_schema_diagram(diagram, tables=, views=, sequences=, routines=, events=)`: all tables by default, laid out; the other objects only when named |
-| Add objects, tidy up | `msm.layout_schema_diagram(diagram, tables=, views=, sequences=, routines=, events=, keep_placed=True)`: places the figures without a position; `keep_placed=False` lays all out again |
-| Read | `msm.list_schema_diagrams`, `msm.get_schema_diagrams(diagram=)` (an image figure's picture is left out) |
-| Change by hand | `msm.set_schema_diagram(document)`: an `msm-diagram/1` document; figure types `TableFigure` (its card lists the table's triggers unless `triggersExpanded` is false), `ViewFigure`, `SequenceFigure`, `RoutineGroupFigure` (`routines`), `EventGroupFigure` (`events`), `RestObjectFigure` (`restService`, `restSchema`, `restObject`: the paths as section 180 writes them), `NoteFigure`, `ImageFigure`; a figure without `left`/`top` is placed by the layout; an `ImageFigure` sent without its picture keeps the stored one |
-| Rename | `msm.rename_schema_diagram(diagram, new_name)`: refused for a name another diagram has, compared case-insensitively |
-| Remove | `msm.remove_schema_diagram(diagram)` |
+| List | `msm.get_schema_diagrams()`: the summary |
+| Read one | `msm.get_schema_diagrams(diagram=)`: that diagram and the schema snapshot (an image figure's picture is left out); `all_rows=True` reads every row |
+| New diagram | `msm.edit_schema_diagram(action="create", diagram=, tables=, views=, sequences=, routines=, events=)`: all tables by default, laid out; the other objects only when named |
+| Add objects, tidy up | `msm.edit_schema_diagram(action="layout", diagram=, tables=, views=, sequences=, routines=, events=, keep_placed=True)`: places the figures without a position; `keep_placed=False` lays all out again |
+| Change by hand | `msm.edit_schema_diagram(action="set", document=)`, no `diagram` (the document carries its name): an `msm-diagram/1` document; figure types `TableFigure` (its card lists the table's triggers unless `triggersExpanded` is false), `ViewFigure`, `SequenceFigure`, `RoutineGroupFigure` (`routines`), `EventGroupFigure` (`events`), `RestObjectFigure` (`restService`, `restSchema`, `restObject`: the paths as section 180 writes them), `NoteFigure`, `ImageFigure`; a figure without `left`/`top` is placed by the layout; an `ImageFigure` sent without its picture keeps the stored one |
+| Rename | `msm.edit_schema_diagram(action="rename", diagram=, new_name=)`: refused for a name another diagram has, compared case-insensitively |
+| Remove | `msm.edit_schema_diagram(action="remove", diagram=)` |
 
-- **REST object figures** are added only with `msm.set_schema_diagram` (see
-  "REST endpoints in an MSM project", step 6). The layout never places or moves
+- **REST object figures** are added only with the `set` action (see "REST
+  endpoints in an MSM project", step 5). The layout never places or moves
   them, and they are dropped once section 180 no longer creates their object.
 - **`upright`:** any card figure may have `upright`. When `true`, the card
   stands on the page and covers `width` × `depth` (`depth` 20 by default);
@@ -275,8 +283,8 @@ Make and change the diagrams of section 160 through the tools, never in the SQL:
 
 **Keep the diagrams current.** When you add tables, views, sequences, routines
 or events, add them to the project's diagram with
-`msm.layout_schema_diagram(diagram, tables=, views=, ...)`, which places them and
-runs the automatic layout on them. A project without a diagram gets one as in
+`msm.edit_schema_diagram(action="layout", diagram=, tables=, views=, ...)`,
+which places them and runs the automatic layout on them. A project without a diagram gets one as in
 `mariadb-schema-management-create`, step 4, unless the user doesn't want one.
 Then end the answer with a review link to each diagram you created or changed,
 or, when no diagram was created or changed, one link to the project alone

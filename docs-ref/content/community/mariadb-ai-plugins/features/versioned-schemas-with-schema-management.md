@@ -35,7 +35,7 @@ Ask the agent to create a schema project. It calls `msm.create_project`, which c
 
 The agent adds, replaces, changes, and drops tables, sequences, views, routines, triggers, and events with `msm.set_schema_statements`, which takes plain `CREATE` and `DROP` statements and puts each into the right section of the development script. Once the project has a release, the tool keeps the `ALTER TABLE` and `DROP` statements that a deployed server needs for the next update script. A changed `CREATE TABLE` must be the complete definition of the table, and a renamed column is named in the `renames` argument so that its data is kept.
 
-The agent writes MariaDB REST Service endpoints into section 180 with the same tool, from `CREATE REST` and `DROP REST` statements that name their service and schema. It adds a laid-out schema diagram with `msm.create_schema_diagram`, and keeps it current with `msm.layout_schema_diagram`.
+The agent writes MariaDB REST Service endpoints into section 180 with the same tool, from `CREATE REST` and `DROP REST` statements that name their service and schema. It adds a laid-out schema diagram with the `create` action of `msm.edit_schema_diagram`, and keeps it current with the `layout` action.
 
 The agent edits the other sections, such as base data and grants, one section at a time with `msm.get_section_sql_content` and `msm.set_section_sql_content`. See [Script Sections](../mcp-tool-reference/msm-tools.md#script-sections) for what belongs in each section.
 

@@ -67,11 +67,11 @@ msm.generate_deployment_script=msm.generate_deployment_script \
 msm.deploy_schema=msm.deploy_schema \
 msm.list_live_schema_objects=msm.list_live_schema_objects \
 msm.import_live_schema=msm.import_live_schema \
-msm.list_schema_diagrams=msm.list_schema_diagrams \
-msm.create_schema_diagram=msm.create_schema_diagram \
-msm.layout_schema_diagram=msm.layout_schema_diagram \
-msm.rename_schema_diagram=msm.rename_schema_diagram \
-msm.remove_schema_diagram=msm.remove_schema_diagram \
+msm.list_schema_diagrams=msm.get_schema_diagrams \
+msm.create_schema_diagram=msm.edit_schema_diagram \
+msm.layout_schema_diagram=msm.edit_schema_diagram \
+msm.rename_schema_diagram=msm.edit_schema_diagram \
+msm.remove_schema_diagram=msm.edit_schema_diagram \
 rest.version=rest.version "
 
 # The calls of functions that live in a group of an object, as
@@ -87,7 +87,7 @@ msm.get.deployment_script_versions=msm.get_project_information \
 msm.get.schema_diagrams=msm.get_schema_diagrams \
 msm.set.development_version=msm.set_development_version \
 msm.set.section_sql_content=msm.set_section_sql_content \
-msm.set.schema_diagram=msm.set_schema_diagram \
+msm.set.schema_diagram=msm.edit_schema_diagram \
 msm.set.schema_statements=msm.set_schema_statements \
 msm.set.rest_statements=msm.set_schema_statements \
 rest.dump.service=rest.dump_service \
