@@ -68,6 +68,7 @@ msm.generate_deployment_script=msm.generate_deployment_script \
 msm.deploy_schema=msm.deploy_schema \
 msm.list_live_schema_objects=msm.list_live_schema_objects \
 msm.import_live_schema=msm.import_live_schema \
+msm.import_workbench_model=msm.import_workbench_model \
 msm.list_schema_diagrams=msm.get_schema_diagrams \
 msm.create_schema_diagram=msm.edit_schema_diagram \
 msm.layout_schema_diagram=msm.edit_schema_diagram \
@@ -112,7 +113,7 @@ rest.load.content_set=rest.load_content_set "
 # only - but the denial names no tool: the user does it in the extension.
 EXTENSION_ONLY_API=" msm.add_project msm.update_project msm.remove_project \
 msm.update_schema_definition msm.split_sections msm.rename_schema \
-msm.online_alter_table msm.dump_rest_sdk msm.import_workbench_model \
+msm.online_alter_table msm.dump_rest_sdk \
 msm.get.online_alter_defaults msm.get.online_alter_settings \
 msm.get.schema_diagram_image msm.get.object_templates \
 msm.set.project_settings "

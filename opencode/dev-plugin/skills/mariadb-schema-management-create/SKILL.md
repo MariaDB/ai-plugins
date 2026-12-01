@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-create
-description: "Scaffold a MariaDB Schema Management (MSM) project and author the initial schema in the development folder — create the project with msm.create_project, or import it from a schema on a live server (msm.import_live_schema), write the first version's tables, objects and grants into the MSM sections of <schema>_next.sql with msm.set_schema_statements and by section, add a laid-out schema diagram of all objects, and end with a link that opens the project and its diagram in the MariaDB extension. Use when starting a new versioned/maintainable MariaDB schema, creating an MSM schema project, bringing an existing schema under MSM, or authoring the initial development script. Read mariadb-schema-management first for the section model."
+description: "Scaffold a MariaDB Schema Management (MSM) project and author the initial schema in the development folder — create the project with msm.create_project, import it from a schema on a live server (msm.import_live_schema), or migrate a MySQL Workbench model (.mwb) with its EER diagrams (msm.import_workbench_model), write the first version's tables, objects and grants into the MSM sections of <schema>_next.sql with msm.set_schema_statements and by section, add a laid-out schema diagram of all objects, and end with a link that opens the project and its diagram in the MariaDB extension. Use when starting a new versioned/maintainable MariaDB schema, creating an MSM schema project, bringing an existing schema under MSM, migrating from MySQL Workbench, or authoring the initial development script. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Creating the Initial Schema
@@ -11,6 +11,13 @@ the **first** version of the schema in the development folder. Driven by the
 `msm.*` tools of the `mariadb-shell` MCP server. Assume MariaDB 11.8.
 
 ## 1. Scaffold the project
+
+Pick the starting point by what the user has:
+
+- a MySQL Workbench model (a `.mwb` file, "migrate from MySQL Workbench") →
+  `msm.import_workbench_model` (see "From a MySQL Workbench model" below);
+- a schema on a live server → `msm.import_live_schema`;
+- nothing yet, starting from scratch → `msm.create_project`.
 
 ```text
 msm.create_project(
@@ -34,11 +41,11 @@ by editing `msm.project.json`.
 
 ### Or import an existing schema
 
-The import creates a **new** project (like `msm.create_project`, same
-`target_path`, copyright and license arguments), writes the CREATE statements
-into sections 140/150 (breakout files where a section is large) and makes the
-schema snapshot, so it needs `mariadb-lsp`. There is no re-import into an
-existing project.
+Both imports create a **new** project (like `msm.create_project`, same
+`target_path`, copyright and license arguments), write the CREATE statements
+into their sections (breakout files where a section is large) and make the
+schema snapshot, so they need `mariadb-lsp`: without it the import is refused
+before any folder is created. There is no import into an existing project.
 
 #### From a schema on a server
 
@@ -66,6 +73,54 @@ selected view when the `mariadb-lsp` found cannot tell what views read (then
 every view's `reads` is null). The
 server's schema is not changed, and `msm.deploy_schema` refuses an existing
 schema msm does not manage (no `msm_schema_version` view).
+
+#### From a MySQL Workbench model
+
+```text
+msm.import_workbench_model(
+    model_path="<path>/shop.mwb",
+    target_path="<parent dir>",   # the project folder is named after the model's schema
+    schema=None,                  # needed when the model has several schemas
+    copyright_holder="...",       # and copyrights, license, year_of_creation,
+)                                 # overwrite_existing, enforce_target_path as for msm.create_project
+```
+
+`model_path` and `target_path` must lie within the allowed paths, or the user
+is asked, as for `msm.create_project`. It runs in one call (no task) and
+needs no server connection. What lands where:
+
+- **140:** tables, foreign keys and the model's rows as `INSERT`s. A foreign
+  key that closes a cycle goes into `140-20` as `ALTER TABLE ... ADD
+  CONSTRAINT`.
+- **150:** views, routines, triggers and events, made idempotent.
+- **170:** roles and their `GRANT`s.
+- User-defined types are replaced by their SQL definition.
+- The schema snapshot is made from that SQL, then the model's **EER
+  diagrams** are added: tables, views, routine groups, notes and images, with
+  their connections.
+- Scripts attached to the model are **never imported**; they are listed in
+  `scripts_not_imported`.
+
+The answer has `project_path`, `schema`, the counts of `tables`, `views`,
+`routines`, `triggers`, `events`, `roles` and `inserted_rows`, `diagrams`
+(their names), `scripts_not_imported`, `warnings` and `files`. The project is
+added to the project list (`msm.list_projects`).
+
+**Review `warnings` and `scripts_not_imported` with the user** before going
+on. They name what was left out and may need porting by hand:
+
+- a foreign key to a table of another schema (or one the model lacks), rows
+  of no table, partitioning, and objects without SQL or whose SQL is not a
+  `CREATE` msm can place;
+- diagram figures that show nothing of the imported schema;
+- an image larger than 512 KB, or past 4 MB of pictures in one diagram: it is
+  left out, as pictures are embedded in the diagrams VIEW that gets deployed;
+- each attached script: read it with the user and port what it does (seed
+  data, grants, helper routines) into the right section, or drop it.
+
+Then check the imported SQL is valid MariaDB: Workbench models are written
+for MySQL (see `mysql-to-mariadb`), and fix any statement through
+`msm.set_schema_statements`.
 
 Do **not** add the standalone "Start Block" from `mariadb-schema-create-script`
 here — sections 010/920 already save and restore the server variables.
@@ -183,6 +238,9 @@ sequences=, routines=, events=)`, which lays out the new figures. Call it with `
 lay the whole diagram out again.
 
 - A project imported from a server has no diagram: create one as above.
+- A project imported from a Workbench model has the model's diagrams. Read
+  them with `msm.get_schema_diagrams()` and don't create another; a model
+  without diagrams gets one as above.
 
 ## 5. Hand the project back
 

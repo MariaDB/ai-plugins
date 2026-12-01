@@ -25,6 +25,7 @@
     "msm.deploy_schema": "msm.deploy_schema",
     "msm.list_live_schema_objects": "msm.list_live_schema_objects",
     "msm.import_live_schema": "msm.import_live_schema",
+    "msm.import_workbench_model": "msm.import_workbench_model",
     "msm.list_schema_diagrams": "msm.get_schema_diagrams",
     "msm.create_schema_diagram": "msm.edit_schema_diagram",
     "msm.layout_schema_diagram": "msm.edit_schema_diagram",
@@ -40,8 +41,7 @@
     "msm.split_sections",
     "msm.rename_schema",
     "msm.online_alter_table",
-    "msm.dump_rest_sdk",
-    "msm.import_workbench_model"
+    "msm.dump_rest_sdk"
   ],
   "covered_nested_shell_api_description": "The functions that live in a group of an object, called as `mariadb-shell -- <object> <group> <method>`: <object>.<group>.<method> in snake_case, to the MCP tool that wraps it. Every implementation denies one call per entry and names that tool.",
   "covered_nested_shell_api": {

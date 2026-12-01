@@ -75,7 +75,7 @@ variables, the current schema, an open transaction — is gone.
 
 MariaDB Schema Management. See
 [Tutorial 6]({{ '/tutorials/versioned-schema-with-msm/' | relative_url }}) for the
-workflow and the section model. These are the 15 tools an agent gets; msm's
+workflow and the section model. These are the 16 tools an agent gets; msm's
 other tools (project settings, schema rename, online `ALTER TABLE`, …) serve the MariaDB VS Code extension only, which keeps clients with a tool limit (GitHub
 Copilot takes 128) within it.
 
@@ -84,6 +84,7 @@ Copilot takes 128) within it.
 | Tool | Arguments | Notes |
 | --- | --- | --- |
 | `msm.create_project` | `schema_name`, `target_path`, `copyright_holder`, `license`, `overwrite_existing`, … | Scaffolds `<schema>.msm.project/` and adds it to the project list. An unrecognized `license` name is rejected. |
+| `msm.import_workbench_model` | `model_path`, `target_path`, `schema`, `copyright_holder`, `license`, … | Creates a project from a MySQL Workbench model (`.mwb`): tables, foreign keys and the model's rows (section 140), views, routines, triggers and events (150), roles and grants (170), and the model's EER diagrams. Attached scripts are listed in `scripts_not_imported`, not imported; review them and `warnings` with the user. Needs no connection. |
 | `msm.list_projects` | — | The projects of the project list an agent may work on, with each one's `development_version` and `last_released_version`. |
 | `msm.get_project_information` | `schema_project_path` | The project's settings and versions as `"x.y.z"`: `currentDevelopmentVersion`, `lastReleasedVersion`, `releasedVersions` and `deploymentScriptVersions` (oldest first), and what keeps `deploy_schema` from running: `missingDeploymentScripts` (released versions without a deployment script; generate each with `generate_deployment_script`) and `unreleasedDeploymentScripts` (deployment scripts of no release). |
 | `msm.set_development_version` | `version`, `schema_project_path` | Sets the version in section 910 of the development script. |

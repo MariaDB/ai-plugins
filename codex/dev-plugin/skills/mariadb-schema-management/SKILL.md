@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management
-description: "Overview of managing a MariaDB database schema across its whole lifecycle with the MariaDB Schema Management (MSM) plugin via the mariadb-shell MCP server — the versioned schema project, the MSM section model, and the create → develop → release → deploy workflow. Use when asked to create a maintainable/versioned MariaDB schema, put an existing schema under version control, manage schema migrations/upgrades/releases, or deploy/update a schema on a server, or when a request starts with an [MSM diagram ...] line from the MariaDB VS Code extension; then read the focused sub-skill for the specific step."
+description: "Overview of managing a MariaDB database schema across its whole lifecycle with the MariaDB Schema Management (MSM) plugin via the mariadb-shell MCP server — the versioned schema project, the MSM section model, and the create → develop → release → deploy workflow. Use when asked to create a maintainable/versioned MariaDB schema, put an existing schema or a MySQL Workbench model (.mwb) under version control, manage schema migrations/upgrades/releases, or deploy/update a schema on a server, or when a request starts with an [MSM diagram ...] line from the MariaDB VS Code extension; then read the focused sub-skill for the specific step."
 ---
 
 # MariaDB Schema Management (MSM) — Overview
@@ -20,7 +20,7 @@ focused sub-skill for the step you are on.
 
 ```text
 create project + author initial schema   →  mariadb-schema-management-create
-  (or import a schema from a server)
+  (or import a schema from a server or a MySQL Workbench model)
         │
         ▼
 develop the next version in _next.sql     →  mariadb-schema-management-develop
@@ -167,7 +167,7 @@ script, sections **140, 240, 170, 270** become the *body of a stored procedure*
 
 ## The `msm.*` MCP tools
 
-An MCP server serves an agent these 15 `msm.*` tools:
+An MCP server serves an agent these 16 `msm.*` tools:
 
 - **Project:** `msm.create_project`, `msm.list_projects` (with each project's
   `development_version` and `last_released_version`),
@@ -175,6 +175,8 @@ An MCP server serves an agent these 15 `msm.*` tools:
   `currentDevelopmentVersion`, `lastReleasedVersion`, `releasedVersions`,
   `deploymentScriptVersions`, and the gaps that keep `msm.deploy_schema` from
   running, `missingDeploymentScripts` and `unreleasedDeploymentScripts`).
+  `msm.import_workbench_model` creates a new project from a MySQL Workbench
+  model (`.mwb`), with its EER diagrams.
 - **Sections:** `msm.get_section_sql_content`, `msm.set_section_sql_content`.
 - **Objects and REST (section 180):** `msm.set_schema_statements` takes
   plain SQL, one statement per item: `CREATE` or `DROP` of a table, sequence,
@@ -203,8 +205,7 @@ An MCP server serves an agent these 15 `msm.*` tools:
 The other msm tools (project settings and the project list's management,
 schema rename, section splitting, object templates, online
 `ALTER TABLE` and its settings, the snapshot refresh
-(`msm.update_schema_definition`), diagram pictures, the REST SDK, the MySQL
-Workbench import)
+(`msm.update_schema_definition`), diagram pictures, the REST SDK)
 serve the MariaDB VS Code extension and are not served to agents. Work on MSM
 projects through the `msm.*` tools, never by running `mariadb-shell -- msm ...`
 from a shell or by editing `msm.project.json` or section 160 by hand: the
@@ -213,7 +214,7 @@ and the tools keep the schema snapshot, the diagrams and the next update
 script in step.
 
 Every tool that reads the structure of the SQL — `msm.set_schema_statements`,
-`msm.edit_schema`, the diagram tools, the live-schema import
+`msm.edit_schema`, the diagram tools, the live-schema and Workbench imports
 and `msm.prepare_release` — needs the MariaDB SQL language server's binary
 `mariadb-lsp`, installed with the MariaDB Shell; without it the call fails.
 
@@ -286,7 +287,7 @@ Do not change an existing table's primary-key strategy unless requested.
 
 ## See Also
 
-- `mariadb-schema-management-create` — scaffold or import the project and author the initial schema.
+- `mariadb-schema-management-create` — scaffold or import the project (from a server or a Workbench model) and author the initial schema.
 - `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. SOURCE breakout files.
 - `mariadb-schema-management-release` — prepare a release, fill the update script, generate the deployment script.
 - `mariadb-schema-management-deploy` — create or upgrade a schema on a live server.

@@ -2,8 +2,8 @@
   "source_repo": "mariadb-corporation/mariadb-docs",
   "subdir": "agent-skills",
   "ref": "main",
-  "commit": "279e7333419d199da01d2c95187191273c839997",
+  "commit": "c7e607ed13a37d604e0f4ebe0a776f2352f388bb",
   "baseline": "11.8 LTS",
   "skills_synced": 85,
-  "synced_at": "2026-11-28"
+  "synced_at": "2026-12-01"
 }
