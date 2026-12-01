@@ -121,7 +121,12 @@ add the migration for every change made by hand, in the order the changes need.
   250 and no 260) may hold such a DROP in 290; when a later version brings the
   routine back, move the DROP into a Section 260 by hand, banner included (copy
   it from a new update script: `msm.set_section_sql_content` refuses a section
-  the file lacks).
+  the file lacks). Keep the copied banner's exact shape (every line at column
+  0, `-- MSM Section 260: ...` with three digits and a blank after the colon)
+  and put it in ascending order, between 240 and 270. Otherwise msm reads no
+  banner, or refuses the script ("MSM Section 260 comes before 240"; with a
+  second 260, "appears twice"): see the section model in
+  `mariadb-schema-management` for both fixes.
 
 Write the migration to match exactly what changed in the **tables** between the
 previous version snapshot and this one: an upgraded schema must end with the

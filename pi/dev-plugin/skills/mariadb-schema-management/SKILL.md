@@ -76,11 +76,36 @@ carries the `_next` suffix (no version in the name); the version is stored in th
 
 ## The MSM section model (shared reference)
 
-MSM scripts are plain SQL split into numbered sections marked by
-`-- ##### ... MSM Section NNN: Title` banners. **The section a statement lives in
-determines how the deployment script treats it.** Always edit sections with
+MSM scripts are plain SQL split into numbered sections, each starting with a
+banner. **The section a statement lives in determines how the deployment script
+treats it.** Always edit sections with
 `msm.get_section_sql_content` / `msm.set_section_sql_content` (by
 `file_path` + `section_id`) so the banners are never corrupted.
+
+A banner has an exact shape, every line at column 0:
+
+```sql
+-- ##########################################################################
+-- MSM Section 140: Non-idempotent Schema Objects
+-- optional description lines, each "--" plus a blank (or "--" alone)
+-- ##########################################################################
+```
+
+The first and last lines are `--`, a blank, and `#` only. The id is exactly three digits,
+followed by `:`, a blank and the title. Anything else is no banner, and its lines
+become part of the section above: an indented banner, a two- or four-digit id,
+`140:Title` without the blank, or a stray line inside the banner (a blank line,
+`--x`). msm reads CRLF scripts and writes LF. The full grammar is in msm's
+`docs/script-format.md`, "Section banners".
+
+When a script is edited by hand (a banner copied in, sections moved), msm
+refuses it for two errors:
+
+- **"MSM Section 140 appears twice, at lines X and Y."** Remove one of the two
+  sections, or merge their bodies into one.
+- **"MSM Section 150 comes before 140"**: ids must ascend in development
+  scripts, version files and update scripts. Move the section into id order.
+  Deployment scripts keep the template's order and are never edited by hand.
 
 **Create / version script** (author with `-create`, evolve with `-develop`):
 
