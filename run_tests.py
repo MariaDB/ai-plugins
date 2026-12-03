@@ -61,6 +61,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 REPO_ROOT = Path(__file__).resolve().parent
 PYTEST_INI = REPO_ROOT / "pytest-coverage.ini"
@@ -132,6 +133,28 @@ def _run(command: list[str], env: dict[str, str]) -> int:
     return subprocess.run(command, env=env, cwd=REPO_ROOT).returncode
 
 
+def _junit_report(suite: str) -> Path:
+    """The JUnit XML pytest writes for a suite, and the summary reads back."""
+    return REPORT_DIR / f"{suite}-tests.xml"
+
+
+def _all_skipped(xml: Path) -> bool:
+    """True when the suite's JUnit XML shows every test was skipped.
+
+    pytest exits 0 for an all-skipped suite (pi without a provider, OpenCode
+    without auth), which would otherwise be reported as PASSED. JUnit counts an
+    xfailed test as skipped too, but it did run, so it is left out.
+    """
+    try:
+        root = ElementTree.parse(xml).getroot()
+        tests = sum(int(s.get("tests", 0)) for s in root.iter("testsuite"))
+        skipped = sum(int(s.get("skipped", 0)) for s in root.iter("testsuite"))
+    except (OSError, ElementTree.ParseError, ValueError):
+        return False
+    xfailed = len(root.findall(".//skipped[@type='pytest.xfail']"))
+    return tests > 0 and skipped - xfailed == tests
+
+
 def _install_requirements(shell: str, suites: dict[str, Path], env: dict[str, str]) -> int:
     """Install each suite's declared test dependencies into the shell's Python."""
     requirements: list[str] = []
@@ -162,7 +185,7 @@ def _pytest_command(
         for target in cov_targets:
             command.append(f"--cov={target}")
         command += ["--cov-append", f"--cov-config={COVERAGE_RC}"]
-    command.append(f"--junitxml={REPORT_DIR / f'{suite}-tests.xml'}")
+    command.append(f"--junitxml={_junit_report(suite)}")
     if args.markers:
         command += ["-m", args.markers]
     if args.only:
@@ -257,11 +280,16 @@ def main() -> int:
     results: dict[str, int] = {}
     for suite, suite_dir in selected.items():
         command = _pytest_command(shell, suite, suite_dir, cov_targets, args, extra)
+        # A report left by an earlier run must not decide this run's summary
+        # when pytest writes none (e.g. `-- -p no:junitxml`).
+        _junit_report(suite).unlink(missing_ok=True)
         results[suite] = _run(command, env)
 
     print("\n" + "=" * 72)
     for suite, rc in results.items():
-        if rc == 0:
+        if rc == 0 and _all_skipped(_junit_report(suite)):
+            status = "SKIPPED (all tests skipped)"
+        elif rc == 0:
             status = "PASSED"
         elif rc == EXIT_NO_TESTS_COLLECTED:
             status = "no tests selected"
