@@ -1,6 +1,6 @@
 ---
 name: mariadb-migrator-verify
-description: "Verify a finished MySQL-to-MariaDB migration on the target with the db.* tools and report it — object counts per type, foreign keys, row counts and value spot-checks (never a checksum unless asked), authenticating as each migrated account, the four things that vanish silently through MySQL's /*!80016*/ version gates (CHECK NOT ENFORCED, SRID, DEFAULT ENCRYPTION, utf8mb4_0900 collations), and the fixed markdown comparison table — one per database, real pipes, nothing added when every check comes back clean. Use when a migration run has finished and its result has to be checked or reported, or when asked whether a migration really succeeded. Read mariadb-migrator first for the tools and preconditions."
+description: "Verify a finished MySQL-to-MariaDB migration on the target with the db.* tools and report it — object counts per type, foreign keys, row counts and value spot-checks (never a checksum unless asked), authenticating as each migrated account, the things that vanish silently — through MySQL's /*!80016*/ version gates (CHECK NOT ENFORCED, SRID, DEFAULT ENCRYPTION, utf8mb4_0900 collations) or because the dump quoted a reserved-word name (read from the assess report, with the target version), and the fixed markdown comparison table — one per database, real pipes, nothing added when every check comes back clean. Use when a migration run has finished and its result has to be checked or reported, or when asked whether a migration really succeeded. Read mariadb-migrator first for the tools and preconditions."
 ---
 
 # Migration — Verify on the Target, Then Report
@@ -70,6 +70,35 @@ consequence: a unique index on a `_0900_`-collated text column. When you do,
 one line is enough — name the column and say a duplicate-key or near-duplicate
 risk exists — not the Unicode-version explanation above; that stays in this
 file for Claude's own reference, not the operator's report.
+
+**Reserved words are a fifth and sixth, and the target cannot show them.**
+The dump quotes every table and column name, so a table or column called, say,
+`offset` or `vector` loads without a murmur and looks perfect on the target. What
+breaks is the *application's* unquoted SQL, afterwards. Reading the target with
+`db.*` will never find it, so **read these from the assess report**: the parsed
+`report` the run returned (its `report.json`), or `load_failure_report.txt`, under
+`<install_dir>/<out_dir>`. Look for the findings `reserved_word_table` and
+`reserved_word_column` (class `SIGN_OFF`, 1.6.0 and later). Do not look in the
+target and conclude it is clean.
+
+- **Name the target version, always.** Whether a word is reserved depends on
+  it: `vector` from MariaDB 11.8, `to_date` from 12.3. A finding stated without
+  the target version can be wrong for this operator. Get the version from the
+  target connection (`db.connect` + `db.execute_sql` `SELECT VERSION()`).
+- **One line, as above:** which table or column, which word, on which target
+  version, and the fix (quote it with backticks in the application's SQL, or
+  rename it). Not an explanation of why the dump quoted it.
+- **A `SIGN_OFF` is not a failure.** Say it needs the operator's eyes, not that
+  something failed. Do not report it as an error or a loss.
+- **If the install is older than 1.6.0** (`mariadb-migrator` has the version
+  note) there is no such finding in the report. Say the check was not available,
+  not that nothing was found.
+- `reserved_word_in_code` is `LOAD_FAIL`: it stops the run at the gate before
+  there is a target to verify (`mariadb-migrator-run`). If it appears in a report
+  you are verifying, the operator accepted it at the gate; list it as a finding.
+
+Same rule as the rest of this list: report only what the assess report
+actually shows. If neither finding is there, say nothing about reserved words.
 
 ## Report the result
 
@@ -167,9 +196,9 @@ values just because the pattern was already established once above.
 Silent-loss findings are not a row in this table — report them as short
 prose immediately after it, and **only when a check actually turned
 something up.** "I checked CHECK constraints, SRID enforcement, DEFAULT
-ENCRYPTION, and collation, and none of them applied" is not a finding, it's
+ENCRYPTION, collation and reserved words, and none of them applied" is not a finding, it's
 a narration of the checking process — that belongs in this same "stop
-there" rule, not an exception to it. If every one of the four risks above
+there" rule, not an exception to it. If every one of the risks above
 comes back clean, say nothing about them at all; don't list the risks you
 ruled out as if ruling something out were itself news. If nothing
 was found, that table plus the artifacts line is the **entire** report —
@@ -192,7 +221,7 @@ changed the outcome, not everything the tooling logged along the way.
 ## See Also
 
 - `mariadb-migrator` — the overview: tools, preconditions, modes at a glance.
-- `mariadb-migrator-run` — the run whose report this checks, and the baseline to hold.
+- `mariadb-migrator-run` — the run whose report this checks, the load-failure gate, and the baseline to hold.
 - `mariadb-migrator-modes` — the `dump_only` variant of this report.
 - `mariadb-migrator-configure` — the `MIGRATE_APP_USERS` account caveats.
 - `mysql-to-mariadb` — MySQL/MariaDB dialect and feature differences, for fixing

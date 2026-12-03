@@ -37,7 +37,27 @@ operator's report — see `mariadb-migrator-verify`.
 | `Missing required env vars for mode '<mode>': ...` | The configuration is incomplete for that mode. | Add the keys; re-read the mode table in `mariadb-migrator-configure`. |
 | `'out' must be relative to the install directory` | An absolute `out`. | Omit `out`, or pass a relative path. |
 | `migrator.<command> did not finish within <n>s` | The invocation was stopped at its timeout. | Read the artifacts directory, then `migrator.resume` with that same `out`. |
+| `load_failures.decision_required`, `succeeded` false, exit 1 | The load-failure gate: the source has objects the target will reject (a `LOAD_FAIL` finding), and the run stopped before moving data. The stop is recognised from the printed `Stopping:` line or from `report.json` alone. **Not an error.** | Show the findings and ask the operator; `findings` may be empty, so read the file named by `load_failures.detail` (it may be `null`; see `mariadb-migrator-run`). Only with their yes, repeat with `accept_load_failures=true`. |
+| A `resume` stops at the gate where the first run went through | `run` re-gates on precheck even for steps already `DONE`. | The same decision; `resume` with the same `out` and, if accepted, `accept_load_failures=true`. |
 | Every step `SKIPPED`, exit 0 | A reused `out` directory holding an old `state.json`. | Re-run with `out` omitted. |
+
+### Finding classes, for reading a gate stop or a report
+
+`class` says what happens when the dump is loaded into MariaDB (1.6.0 and later;
+see the version note in `mariadb-migrator`):
+
+| Class | Meaning | Where it surfaces |
+| --- | --- | --- |
+| `LOAD_FAIL` | The load stops; the target is left partly migrated. | The gate |
+| `RUNTIME_FAIL` | Loads clean, fails the first time something calls it (e.g. a MySQL-only function, 1305). | Only in the report |
+| `SIGN_OFF` | Loads clean, then behaves differently; someone must see and accept it. | Only in the report |
+| `INFO` | Resolved on this target; recorded for completeness. | Only in the report |
+
+`reserved_word_in_code` is `LOAD_FAIL` (1064): routine, trigger and event bodies
+are dumped as written, so an unquoted reserved word aborts the load. Whether a
+word is reserved **depends on the target version** (`vector` from MariaDB 11.8,
+`to_date` from 12.3), so give the target version when you name the finding —
+never state it flatly as a failure.
 
 When a step actually fails, the run's own `report.json` and `run.log` under
 `<install_dir>/<out_dir>` are the real diagnosis — name the step and quote from
@@ -48,5 +68,5 @@ its `output_tail` rather than paraphrasing.
 - `mariadb-migrator` — the overview: tools, preconditions, modes at a glance.
 - `mariadb-migrator-configure` — the keys these fixes are set with.
 - `mariadb-migrator-modes` — the bash-version limits per mode, and mode 2's data-transfer engine.
-- `mariadb-migrator-run` — resuming a stopped run and reading its artifacts.
+- `mariadb-migrator-run` — the load-failure gate, resuming a stopped run and reading its artifacts.
 - `mariadb-migrator-verify` — what belongs in the report and what doesn't.

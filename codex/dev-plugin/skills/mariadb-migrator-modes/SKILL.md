@@ -120,6 +120,27 @@ first. Handle that split explicitly:
   against — that's an honest report, whereas a grep-derived number dressed
   up as a match is not.
 
+**Which `STAGED_PHASE` hits the load-failure gate.** Mode 3 has no `precheck`
+step, so the orchestrator's own gate (modes 1, 2, 4) never fires on it. Its only
+gate is inside the `staged_load` step, and the dump/load/finalize steps each skip
+themselves by phase:
+
+| `STAGED_PHASE` | Steps that run | Gate |
+| --- | --- | --- |
+| `dump_only` | prepare, `staged_dump` (`staged_load` and `staged_finalize` skip) | **No gate.** Nothing is loaded. |
+| `load_only` | prepare, `staged_load`, analyze, `staged_finalize` (`staged_dump` skips) | **Gates.** |
+| `dump_and_load` | all of them | **Gates**, in `staged_load`, after the dump. |
+
+What the gate reads is the report the dump step copied into the dump directory
+(`load_failure_report.txt` and `load_failures.count`), so it applies only if the
+dump directory carries one, and it blocks on **load failures only** — sign-off
+items alone are shown but never stop it. A `load_only` request can therefore
+come back stopped rather than loaded. Because it is raised by a step and not by
+`precheck`, it may show as a failed `staged_load` step rather than as the
+`load_failures` decision described in `mariadb-migrator-run`; if there is no
+decision, read the step's `output_tail` and the dump directory's
+`load_failure_report.txt`, and put the same choice to the operator.
+
 ### The things that are missing without a target to check them against
 
 `dump_only` never touches a target — the target-verification list in

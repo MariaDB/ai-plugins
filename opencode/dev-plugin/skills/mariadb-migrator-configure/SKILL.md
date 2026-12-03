@@ -42,6 +42,11 @@ the matching user/host/port fields and the password follows on its own. The
 returned `passwords_from` tells you which connection each will be read from, and
 never the secret itself.
 
+**Do not try to write `MIGRATOR_BLOCK_ON_LOAD_FAILURES`.** The plugin sets it in
+the real environment of every invocation, which overrides the configuration, so
+a value here cannot turn the load-failure gate off. The operator's way past the
+gate is `accept_load_failures` on `run`/`resume` (`mariadb-migrator-run`).
+
 **Values are strings.** Numbers and booleans are converted for you (a boolean
 becomes the `"1"`/`"0"` the tooling reads). A list or a dict is refused — there
 is no string it should silently become.

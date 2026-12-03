@@ -13,6 +13,17 @@ one of its modes and read its report.
 
 This skill is the map. Read the focused sub-skill for the step you are on.
 
+**Version.** These skills describe **mariadb-migrator 1.6.0**. Three things
+exist only from 1.6.0: finding classes (`LOAD_FAIL`, `RUNTIME_FAIL`, `SIGN_OFF`,
+`INFO`), the `reserved_word_*` assess checks, and the load-failure gate that
+`migrator.run`/`migrator.resume` return as a decision (`accept_load_failures`).
+The version is the folder name in the `install_dir` a tool call returns (that is
+the plugin's pinned install, not a separately-installed migrator on the host);
+read it there, never from the shell. **If it is older than 1.6.0, or you have not seen
+it, do not state a class or a reserved-word finding as fact** — say what the
+report shows and that this install may predate classed findings. A 1.5.x install
+has no gate to return, and a run on it that finds load failures simply continues.
+
 **Two things are deliberately NOT yours to choose**, and both are enforced by
 refusing the configuration rather than by failing later:
 
@@ -23,6 +34,11 @@ refusing the configuration rather than by failing later:
 Get the configuration right first — a wrong one is refused, and a *plausible but
 incomplete* one produces a failed run deep in the dump step.
 
+> **A third outcome is neither success nor failure:** a run (or a resume) that
+> stops at the **load-failure gate** returns `load_failures.decision_required`.
+> Nothing was migrated and nothing is broken; it is the operator's decision.
+> See `mariadb-migrator-run`. **Never set `accept_load_failures` yourself.**
+>
 > **The one rule that silently produces a false success:** the orchestrator is
 > **resume-safe**. If you point `out` at a directory that already holds a
 > `state.json` from an earlier run, the new run reports every step `SKIPPED`,
@@ -121,8 +137,8 @@ manifest on disk. Both look at the *machine*, not at a database. Nothing else.
 | --- | --- |
 | `migrator.set_config(mode, env, merge=False)` | Write `config/migration.yaml`. Returns the path, the keys, the example's path, and which connection each account resolved to. |
 | `migrator.plan(mode, out=None, timeout=3600)` | Resolve the step list for a mode and validate the configuration. **Executes nothing** and needs no reachable server. |
-| `migrator.run(mode, out=None, timeout=3600)` | Perform the migration. **Changes the target**, and in some modes the source. |
-| `migrator.resume(mode, out, timeout=3600)` | Continue a failed run from the `state.json` in that run's `out` directory. `out` is required here. |
+| `migrator.run(mode, out=None, timeout=3600, accept_load_failures=False)` | Perform the migration. **Changes the target**, and in some modes the source. May stop at the load-failure gate and return a decision instead — see `mariadb-migrator-run`. |
+| `migrator.resume(mode, out, timeout=3600, accept_load_failures=False)` | Continue a failed run from the `state.json` in that run's `out` directory. `out` is required here. The gate fires again on a resume. |
 
 `out` is always **relative to the install directory** (an absolute path is
 refused). Every invocation gets a closed stdin, so an incomplete configuration
@@ -152,6 +168,8 @@ the per-mode gates and the mode-specific traps are in
 - **`plan` before every `run`**, including after a `merge=True` edit.
 - **Use `merge=True` for a correction**, not a fresh full write — you keep the
   keys you got right, and the merged result is validated as a whole anyway.
+- **`accept_load_failures=true` is the operator's call, never yours.** Set it
+  only after showing the findings and getting an explicit yes.
 - **Report what the report says.** If a step failed, name the step and quote from
   its `output_tail`; the tooling's own diagnosis is almost always the answer.
 - Modes 1, 2 and 3 are **offline**: the source is read, not changed, but the
