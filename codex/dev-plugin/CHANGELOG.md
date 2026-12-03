@@ -4,6 +4,60 @@ All notable changes to the MariaDB Codex plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [26.12.0] - 2026-12-03
+
+### Changed
+
+- `MARIADB_SHELL_VERSION`, the *minimum* `mariadb-shell` the launcher accepts,
+  now defaults to `26.12.0`, the newest published `mariadb-shell` release. An
+  install already at or above that version is still used as-is; only a machine
+  below it fetches anything. MariaDB Shell 26.12.0 is the release the Schema
+  Management and Migrator changes below need.
+- `MARIADB_RESTD_VERSION`, the lowest MariaDB REST Daemon the MCP server
+  accepts when an agent sets one up without naming a version, now defaults to
+  `26.12.0`, the newest published rest-daemon release.
+- Skills re-vendored from `mariadb-corporation/mariadb-docs` `agent-skills/`
+  at commit `8c59525` (synced 2026-12-03). `mariadb-features` tells minor
+  upgrades, which `dnf`/`apt upgrade` does in place, from major ones, which
+  need the new release's repository, a reinstall and `mariadb-upgrade`, with a
+  backup before either. `mariadb-set-transaction` and `mysql-to-mariadb` link
+  to their pages' new mariadb.com/docs addresses. The plugin's 85 skills are
+  otherwise unchanged from upstream.
+- The Schema Management skills follow the msm tools of MariaDB Shell 26.12.0,
+  where an agent's MCP server serves 16 msm tools:
+  - `msm.set_schema_statements` takes plain `CREATE` and `DROP` statements for
+    schema objects and REST items alike, mixed in one call, and writes all or
+    nothing; it replaces `msm.drop_schema_object`, `msm.set_rest_statements`
+    and `msm.drop_rest_object`. A table is changed by sending its whole new
+    `CREATE TABLE`.
+  - `msm.get_project_information` returns the released and deployment-script
+    versions and the gaps between them, replacing four version tools;
+    `mariadb-schema-management-deploy` closes those gaps before deploying.
+  - Diagrams go through `msm.get_schema_diagrams` (read) and
+    `msm.edit_schema_diagram` (create, layout, edit by ops against a hash,
+    set, rename, remove), replacing seven diagram tools.
+  - Agents now get `msm.edit_schema` and `msm.import_workbench_model`, so
+    `mariadb-schema-management-create` can import a MySQL Workbench model
+    (`.mwb`) into a new project.
+  - New client-facing tables default to `UUID NOT NULL DEFAULT UUID_v7()`
+    surrogate keys, and the skills teach the exact section banner grammar and
+    msm's two refusals of a malformed script.
+- The Migrator skills describe mariadb-migrator 1.6.0: a run can stop at the
+  load-failure gate with findings, which the agent presents to the operator
+  and accepts with `accept_load_failures` only once the operator says so; and
+  reserved-word findings, each tied to the target server version.
+- `mariadb-rest-service-authorization`: an `MRS` auth app's `/login` also
+  takes the password in one step over HTTPS (a JSON `POST` or a `GET` with
+  `Authorization: Basic`), besides SCRAM; rest-daemon releases before 26.12.0
+  accept only SCRAM.
+- The CLI guard's denials for the msm shell functions name this release's
+  tools: `msm.set_schema_statements` for the removed drop and REST-statement
+  tools, `msm.get_project_information` for the version queries,
+  `msm.get_schema_diagrams` or `msm.edit_schema_diagram` for diagrams, and
+  `msm.edit_schema` and `msm.import_workbench_model`, which an agent now gets,
+  instead of the MariaDB VS Code extension.
+- Version bumped to 26.12.0 to stay in lockstep with the other plugins.
+
 ## [26.11.1] - 2026-11-28
 
 ### Changed

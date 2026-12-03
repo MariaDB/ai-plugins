@@ -583,12 +583,6 @@
           "baseline_version": "11.8 LTS"
         },
         {
-          "name": "mariadb-migrator",
-          "path": "mariadb-migrator/SKILL.md",
-          "status": "local",
-          "baseline_version": "11.8 LTS"
-        },
-        {
           "name": "mariadb-migrator-troubleshooting",
           "path": "mariadb-migrator-troubleshooting/SKILL.md",
           "status": "local",
@@ -597,6 +591,12 @@
         {
           "name": "mariadb-migrator-verify",
           "path": "mariadb-migrator-verify/SKILL.md",
+          "status": "local",
+          "baseline_version": "11.8 LTS"
+        },
+        {
+          "name": "mariadb-migrator",
+          "path": "mariadb-migrator/SKILL.md",
           "status": "local",
           "baseline_version": "11.8 LTS"
         },

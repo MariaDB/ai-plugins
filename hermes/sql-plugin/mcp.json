@@ -6,8 +6,8 @@
       "command": "./scripts/mariadb-mcp-launcher.sh",
       "args": [],
       "env": {
-        "MARIADB_SHELL_VERSION": "26.11.3",
-        "MARIADB_RESTD_VERSION": "26.11.0"
+        "MARIADB_SHELL_VERSION": "26.12.0",
+        "MARIADB_RESTD_VERSION": "26.12.0"
       }
     }
   }

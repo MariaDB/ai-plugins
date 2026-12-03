@@ -4,6 +4,20 @@ All notable changes to the MariaDB guard plugin for Hermes Agent are documented
 here. The format is based on [Keep a Changelog](https://keepachangelog.com/), and
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [26.12.0] - 2026-12-03
+
+### Changed
+
+- The CLI guard's denials for the msm shell functions name this release's
+  tools: `msm.set_schema_statements` for the removed drop and REST-statement
+  tools, `msm.get_project_information` for the version queries,
+  `msm.get_schema_diagrams` or `msm.edit_schema_diagram` for diagrams, and
+  `msm.edit_schema` and `msm.import_workbench_model`, which an agent now gets,
+  instead of the MariaDB VS Code extension.
+- Version bumped to 26.12.0 to stay in lockstep with the other plugins. This
+  plugin has neither skills nor an MCP server, so the skills re-vendor and the
+  `MARIADB_SHELL_VERSION` floor do not apply here.
+
 ## [26.11.1] - 2026-11-28
 
 ### Changed

@@ -1,6 +1,6 @@
 # MariaDB contributor plugin for Hermes Agent
 
-Version **26.11.1**
+Version **26.12.0**
 
 Skills for **contributing to MariaDB tooling**, for
 [Hermes Agent](https://hermes-agent.nousresearch.com/). Unlike the `mariadb-dev`

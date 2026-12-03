@@ -183,11 +183,11 @@
       sql: false
     - name: mariadb-migrator-run
       sql: false
-    - name: mariadb-migrator
-      sql: false
     - name: mariadb-migrator-troubleshooting
       sql: false
     - name: mariadb-migrator-verify
+      sql: false
+    - name: mariadb-migrator
       sql: false
     - name: mariadb-laravel-ai-sdk
       sql: false

@@ -6,7 +6,7 @@
       ".sql": "sql"
     },
     "env": {
-      "MARIADB_SHELL_VERSION": "26.11.3"
+      "MARIADB_SHELL_VERSION": "26.12.0"
     },
     "startupTimeout": 240000
   }

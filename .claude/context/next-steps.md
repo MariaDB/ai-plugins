@@ -12,4 +12,5 @@
 8. (Optional) Propagate the REST/MSM e2e steps to the opencode suite (codex has them; pi can reach the server through codemode).
 9. (Optional) Teach CI to use `run_tests.py` — needs a `mariadb-shell` on the runner.
 10. (Optional) Verify the Hermes docs' Windows path (`.cmd` launcher) on a machine with enough disk for Hermes (~1.4 GB); it is untested.
-11. **When the launcher lock flake recurs**, read the launchers' `took/released/left the lock` lines in the test's failure output to find who removed the lock.
+11. **Harden `scripts/sync-skills.sh`**: sort with `LC_ALL=C` so the manifest order is the same on every machine (see gotchas), and make it work with jq 1.6, where `include` is a reserved word — it fails there after deleting the vendored skills (restore with `git checkout`).
+12. **When the launcher lock flake recurs**, read the launchers' `took/released/left the lock` lines in the test's failure output to find who removed the lock.

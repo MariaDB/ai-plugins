@@ -66,7 +66,8 @@
 - When writing a re-vendor commit message, take the upstream commits per plugin from `skills-source.json`, not from the order `git diff` lists plugins in (contributor sorts before dev).
 - **`set-mariadb-shell-version.sh`'s "N file(s)" is the number it SCANNED, not changed.**
 - **`set-mariadb-shell-version.sh` leaves the new Hermes `mariadb-shell-v<floor>.SHA256SUMS` untracked** and deletes the old one: `git add -A` the floor change, or the commit ships launchers pointing at a missing file. Check the new file against the release's `SHA256SUMS` asset (not `SERVER_SHA256SUMS`).
-- **`release.md` step 8 asks for a `release-history.md` and "Latest work streams"/"Git state" index sections that don't exist**, and that the checkpoint rules forbid (no PR or git state). Follow the checkpoint rules: record only what stays true.
+- **The vendored manifests' skill order depends on where `sync-skills.sh` ran**: its plain `sort` collates by the machine's locale. macOS (any locale) and `LC_ALL=C` put `mariadb-migrator` after `mariadb-migrator-verify`; glibc's `en_US` ignores punctuation and puts it between `-run` and `-troubleshooting`. A sync on the other kind of machine then moves that entry in every dev manifest and `docs/_data/skills.yml` with no skill change — reorder-only churn, not content.
+- **The CLI guard hook reads the whole Bash command, heredocs included**: a command whose text names `mariadb-shell` alongside msm tools (CHANGELOG or PR text in a `cat <<EOF`) is blocked as a shell client call. Write such text to a file with the Write tool and run the script from the file.
 - **docs-ref skill pages are generated: hand edits are lost.** Regenerate with `python3 docs-ref/scripts/generate-skill-pages.py` and diff.
 
 ## Harnesses

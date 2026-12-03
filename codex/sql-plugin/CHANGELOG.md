@@ -4,6 +4,32 @@ All notable changes to the MariaDB SQL Codex plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [26.12.0] - 2026-12-03
+
+### Changed
+
+- `MARIADB_SHELL_VERSION`, the *minimum* `mariadb-shell` the launcher accepts,
+  now defaults to `26.12.0`, the newest published `mariadb-shell` release. An
+  install already at or above that version is still used as-is; only a machine
+  below it fetches anything.
+- `MARIADB_RESTD_VERSION`, the lowest MariaDB REST Daemon the MCP server
+  accepts when an agent sets one up without naming a version, now defaults to
+  `26.12.0`, the newest published rest-daemon release.
+- Skills re-vendored from `mariadb-corporation/mariadb-docs` `agent-skills/`
+  at commit `8c59525` (synced 2026-12-03). `mariadb-features` tells minor
+  upgrades, which `dnf`/`apt upgrade` does in place, from major ones, which
+  need the new release's repository, a reinstall and `mariadb-upgrade`, with a
+  backup before either. `mariadb-set-transaction` and `mysql-to-mariadb` link
+  to their pages' new mariadb.com/docs addresses. This plugin's 47 skills are
+  otherwise unchanged from upstream.
+- The CLI guard's denials for the msm shell functions name this release's
+  tools: `msm.set_schema_statements` for the removed drop and REST-statement
+  tools, `msm.get_project_information` for the version queries,
+  `msm.get_schema_diagrams` or `msm.edit_schema_diagram` for diagrams, and
+  `msm.edit_schema` and `msm.import_workbench_model`, which an agent now gets,
+  instead of the MariaDB VS Code extension.
+- Version bumped to 26.12.0 to stay in lockstep with the other plugins.
+
 ## [26.11.1] - 2026-11-28
 
 ### Changed
