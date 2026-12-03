@@ -91,7 +91,7 @@ An auth app defines *how* users prove identity. Pick a `VENDOR`
 
 | Vendor | Type | Use |
 | --- | --- | --- |
-| `MRS` | MRS | Built-in MRS accounts (SCRAM). Manage users with `CREATE REST USER`. |
+| `MRS` | MRS | Built-in MRS accounts. Users sign in with SCRAM, or send the password in one step over HTTPS (rest-daemon releases before 26.12.0 accept only SCRAM). Manage users with `CREATE REST USER`. |
 | `MARIADB` | MariaDB server | Vendor "MariaDB Internal": authenticate against MariaDB server accounts, which need the `mariadb_rest_service_user` role and access data with their own privileges. Passwords travel in clear text in the request body, so HTTPS only; best for tooling with fixed accounts. |
 | `Facebook` | OAuth2 | "Login with Facebook". |
 | `Google` | OAuth2 | "Login with Google". |
@@ -150,6 +150,21 @@ ALTER REST SERVICE /myService REMOVE AUTH APP "MRS" IF EXISTS;
 
 Once linked, the auth workflow is served under the service's authentication path
 (default `/authentication`): `/login`, `/status`, `/logout`, `/completed`.
+
+Besides the SCRAM exchange, an `MRS` app's `/login` also takes the password in
+one step, as `MARIADB` apps do: a JSON `POST` of
+`{"username", "password", "authApp", "sessionType"}`, or a `GET` with an
+`Authorization: Basic` header. HTTPS is required, and the login rate limits
+apply. Stored credentials are unchanged.
+
+```sh
+curl -u alice:<password> \
+  "https://<router-address>/myService/authentication/login?authApp=MRS&sessionType=bearer"
+
+curl -X POST "https://<router-address>/myService/authentication/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "alice", "password": "<password>", "authApp": "MRS", "sessionType": "bearer"}'
+```
 
 ## Step 4 — Add REST users (MRS vendor)
 
