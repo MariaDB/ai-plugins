@@ -92,8 +92,12 @@ case "$VERSION" in
     exit 1
     ;;
 esac
-if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$'; then
-  echo "error: '$VERSION' is not a version (expected digits and dots, e.g. 26.8.1)" >&2
+# The root package.json is published to npm, which requires MAJOR.MINOR.PATCH.
+# Numeric identifiers cannot contain leading zeroes.
+number='(0|[1-9][0-9]*)'
+prerelease_id="($number|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
+if ! printf '%s' "$VERSION" | grep -Eq "^${number}\.${number}\.${number}(-${prerelease_id}(\.${prerelease_id})*)?$"; then
+  echo "error: '$VERSION' is not a valid plugin version (e.g. 26.8.1 or 26.8.1-rc.1)" >&2
   exit 1
 fi
 
