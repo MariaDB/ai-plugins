@@ -13,4 +13,5 @@
 9. (Optional) Teach CI to use `run_tests.py` — needs a `mariadb-shell` on the runner.
 10. (Optional) Verify the Hermes docs' Windows path (`.cmd` launcher) on a machine with enough disk for Hermes (~1.4 GB); it is untested.
 11. **Harden `scripts/sync-skills.sh`**: sort with `LC_ALL=C` so the manifest order is the same on every machine (see gotchas), and make it work with jq 1.6, where `include` is a reserved word — it fails there after deleting the vendored skills (restore with `git checkout`).
-12. **When the launcher lock flake recurs**, read the launchers' `took/released/left the lock` lines in the test's failure output to find who removed the lock.
+12. **When a MariaDB Shell release ships the referenced-schema tools** (`msm.import_schema_reference`, `compare_schema(reference=)`, `check_references`, the linked-project rename), replace "newer than 26.12.1" in the MSM skills and "later than 26.12.1" in `docs-ref/.../msm-tools.md` with that release, and raise the launchers' shell floor with `/release` if agents should get them by default.
+13. **When the launcher lock flake recurs**, read the launchers' `took/released/left the lock` lines in the test's failure output to find who removed the lock.
