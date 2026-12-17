@@ -25,14 +25,19 @@ extension that derives SQL from the tables. It needs a MariaDB Shell whose
 ```text
 msm.list_extensions(schema_project_path, target?)
   -> extensions: [{extension, caption, description, targets, objects | object,
-                   parameters, last_run, stale}], problems
-msm.run_extension(extension, schema_project_path, objects?, object?, options?)
-  -> {message, files, warnings, result}
+                   diagram, parameters, last_run, stale}], problems
+msm.run_extension(extension, schema_project_path, objects?, object?, options?,
+                  diagram?)
+  -> {message, files, warnings, diagrams, result}
 ```
 
 - `objects` is the selection, `{"tables": ["orders", "customer"]}`; leave it
   out for the extension's own default. `object` is one object,
   `{"kind": "view", "name": "v_open"}`. `options` are its other parameters.
+  `diagram` is for an extension that works on a diagram (`diagram: {}` in
+  its listing): `{"name": "main", "figures": [figure ids]}`, the figures the
+  user means (ids from `msm.get_schema_diagrams`). `diagrams` in the answer
+  names the diagrams it changed.
 - `last_run` holds the arguments of the previous run in this project: reuse
   them when the user says "run it again". `stale: true` means the schema
   changed since that run: tell the user, and offer to run it again.
@@ -111,11 +116,18 @@ def add_history_tables(schema_project_path, objects=None, suffix="_history"):
   object, `{kind, name}` (`table` too for a trigger). An extension takes
   `objects` or `object`, never both, and the parameter and the `msm` key go
   together.
+- **`diagram`** (with `msm={"diagram": {}}`, default None) receives the
+  diagram the user started it from: `{name, figures: [ids], objects: {kind:
+  [names]}}`, `objects` being what the selected figures show (the project's
+  own tables, views, sequences, and the routines and events of group
+  figures). It combines with `objects`. Only an extension that takes it may
+  list the target `diagram`. msm keeps only the diagram's name in the last
+  run.
 - **Every other parameter** is a wizard field and an MCP `options` key: its
   type, text and default come from the docstring's `Args:` entry and the
   signature. Give drop-downs with `parameters: {name: {"choices": [...]}}`.
-- `targets`: where the wizard offers it: `project`, `schema`, or an object
-  kind (`table`, `view`, ...). An extension with a table selection should
+- `targets`: where the wizard offers it: `project`, `schema`, an object
+  kind (`table`, `view`, ...), or `diagram`. An extension with a table selection should
   list `table` too: the wizard then pre-selects the table the user clicked.
 - `caption`: the name in the list (the docstring's first line by default);
   `icon`: a codicon name.
@@ -139,6 +151,8 @@ or msm.project.json yourself.
 | `get_state(path)` / `set_state(path, state)` | Your own JSON in msm.project.json, e.g. the file you generate into. |
 | `apply_statements(path, [sql, ...], expect=[...])` | Objects created once and then the user's: a `CREATE TABLE` of a table the extension needs. msm places each statement and migrates it once released. Read the snapshot again afterwards. |
 | `write_generated_part(path, section_id, file_name, sql, title=)` | Everything the extension writes again on every run (triggers, views derived from the tables). |
+| `list_diagrams(path)` / `get_diagram(path, name)` | The diagrams with their hashes; one diagram's `document`, `hash` and the stored schema snapshot. |
+| `create_diagram`, `layout_diagram`, `edit_diagram(path, name, edits, base_hash=)` | Diagram changes through msm's own code, as `msm.edit_schema_diagram`'s create, layout and edit (same edit ops; a stale `base_hash` is refused). Never write a diagram document yourself. |
 | `warn(message)` | A warning for the answer. |
 
 **Generated parts** are whole breakout files in `development/sections/` that

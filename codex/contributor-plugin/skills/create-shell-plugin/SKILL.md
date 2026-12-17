@@ -89,6 +89,8 @@ def create_instance(name, region="us-east-1", **options):
   - `web=True` — registered for web/MRS clients. Can be `web=False`/`True`.
   - `mcp={"group": "<group>", ...}` — also offered as an MCP tool of the MariaDB
     MCP Server (see "Offering a function as an MCP tool" below).
+  - `msm={...}` — also offered as an MSM extension, a function working on an
+    MSM schema project (see "Offering a function as an MSM extension" below).
 - The decorator wraps the call so tracebacks are logged at `debug` level instead of
   leaking to the user; raise `mysqlsh.Error("message")` for user-facing errors.
 
@@ -169,6 +171,43 @@ def list_open(customer, limit=20, session=None):
 - Tell the user the group is served only when named in
   `mcp start-server --functionGroups` or allowed with
   `mcp setup --extensionGroups=<group>`.
+
+## Offering a function as an MSM extension
+
+When the function works on an MSM schema project (generates triggers, adds
+tables, checks naming rules), pass `msm=` to `@plugin_function`. msm_plugin
+reads the registry (each entry's `.msm`) and offers it through
+`msm.listExtensions` / `msm.runExtension`, the MCP tools `msm.list_extensions`
+/ `msm.run_extension`, and the VS Code extension's MSM Extension wizard.
+
+```python
+@plugin_function("auditLog.generateTriggers", cli=True, msm={
+    "caption": "Generate audit log triggers",
+    "icon": "history",
+    "targets": ["project", "schema", "table"],
+    "objects": {"kinds": ["tables"], "default": "all"},
+    "parameters": {"row_id_type": {"choices": ["UUID", "BIGINT"]}},
+})
+def generate_triggers(schema_project_path, objects=None, row_id_type="UUID"):
+    from msm_plugin.lib import extension_api
+    ...
+    return {"message": "...", "warnings": []}
+```
+
+- The first parameter is `schema_project_path`. `objects` (`{kind: [names]}`,
+  with `msm={"objects": {"kinds": [...]}}`) or `object` (`{kind, name}`, with
+  `msm={"object": {"kinds": [...]}}`) are filled in by msm; every other
+  parameter is a value the wizard asks for.
+- Keys: `caption`, `icon` (a codicon), `targets` (`project`, `schema`, or an
+  object kind), `objects`, `object`, `parameters` (`caption`, `choices` per
+  parameter). The shell only checks that `msm` is a dict and stores it as
+  given; msm_plugin checks the keys and lists a broken definition under
+  `problems` of `msm.listExtensions()`.
+- Change the project only through `msm_plugin.lib.extension_api`
+  (`get_schema_snapshot`, `apply_statements`, `write_generated_part`,
+  `get_state`/`set_state`), imported inside the function.
+- The full reference is msm_plugin's `docs/extensions.md`
+  (mariadb-shell-plugins).
 
 ## Accessing shell facilities from a plugin
 

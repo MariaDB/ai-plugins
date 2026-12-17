@@ -371,9 +371,9 @@ Lists the MSM extensions that the server serves. The tool is read only.
 | Argument | Description |
 | --- | --- |
 | `schema_project_path` | The path of the schema project directory, for each extension's last run there. Default: the working directory. |
-| `target` | Optional. Only the extensions offered for this target: `project`, `schema`, `table`, `view`, `procedure`, `function`, `trigger`, `event`, or `sequence`. |
+| `target` | Optional. Only the extensions offered for this target: `project`, `schema`, `table`, `view`, `procedure`, `function`, `trigger`, `event`, `sequence`, or `diagram`. |
 
-The result has `extensions` and `problems`. Each extension has its id (`extension`), `caption`, `description`, `icon`, `targets`, the `objects` (kinds) or the single `object` it works on, its `parameters` (`name`, `type`, `required`, `default`, `description`, `caption`, `choices`), its `last_run` in the project, and `stale`, which is `true` when the development script changed since that run. `problems` says why a plugin function with an MSM definition isn't offered.
+The result has `extensions` and `problems`. Each extension has its id (`extension`), `caption`, `description`, `icon`, `targets`, the `objects` (kinds) or the single `object` it works on, `diagram` (`{}` for an extension that works on a diagram), its `parameters` (`name`, `type`, `required`, `default`, `description`, `caption`, `choices`), its `last_run` in the project, and `stale`, which is `true` when the development script changed since that run. `problems` says why a plugin function with an MSM definition isn't offered.
 
 ### msm.run_extension
 
@@ -386,8 +386,9 @@ Runs an MSM extension on a schema project. Its arguments are stored as the exten
 | `objects` | Optional. For an extension that works on a selection, the names by kind, such as `{"tables": ["orders"]}`. Default: the extension's own default. |
 | `object` | For an extension that works on one object: `{kind, name}`, and `table` for a trigger. |
 | `options` | Optional. The extension's other parameters, by name. |
+| `diagram` | For an extension that works on a diagram: `{name, figures}`, the diagram and the IDs of the figures meant. The extension also gets the objects that those figures show. An ID that the diagram doesn't have is left out, with a warning. |
 
-The result has the `extension`, a `message`, the `files` written, `warnings`, and `result`, which is what the extension returned beyond these.
+The result has the `extension`, a `message`, the `files` written, `warnings`, `diagrams` (the diagrams that the extension changed), and `result`, which is what the extension returned beyond these.
 
 ## Script Sections
 
