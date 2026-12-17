@@ -258,3 +258,8 @@ calls the OpenAI SDK. The pi and Hermes suites have no eval tier at all — see 
 tier notes above. CI runs `static` on every push/PR and `db` on PRs for all five suites, and `eval`
 nightly / on demand for the three that have it; the `e2e` tiers are local-only,
 since they need an authenticated CLI and a `mariadb-shell` on the machine.
+A PR whose title has `[bypass-ci]` (or a pushed commit whose message has it)
+skips the `static` and `db` jobs, through
+[bypass-ci.yml](.github/workflows/bypass-ci.yml). Use it only for a change that
+touches no skill, script, hook, test or workflow, such as docs or the project
+context files.

@@ -1,0 +1,47 @@
+name: bypass-ci
+
+# Says whether a run is to be bypassed, as [bypass-ci] does in
+# mariadb-shell and mariadb-shell-plugins: the tag in a PR's title, or, for
+# a push, which has no PR title, in the pushed commit's message or in the
+# title of the branch's open PR (updating a PR's branch pushes commits that
+# do not carry the tag, a merge of main among them). The test workflows call
+# it and run their jobs only where `bypass` is not 'true'. A skipped job
+# counts as passed. Scheduled and manual runs are never bypassed.
+on:
+  workflow_call:
+    outputs:
+      bypass:
+        description: "'true' where the run is to be bypassed"
+        value: ${{ jobs.check.outputs.bypass }}
+
+jobs:
+  check:
+    name: Check for [bypass-ci]
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      bypass: ${{ steps.check.outputs.bypass }}
+    steps:
+      - name: Look for the tag
+        id: check
+        run: |
+          bypass=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [[ "$PR_TITLE" == *"[bypass-ci]"* || "$COMMIT_MESSAGE" == *"[bypass-ci]"* ]]; then
+              bypass=true
+            elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              # A failed lookup runs the CI rather than skipping it.
+              titles="$(gh pr list -R "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" \
+                --state open --json title --jq '.[].title' || true)"
+              if [[ "$titles" == *"[bypass-ci]"* ]]; then
+                bypass=true
+              fi
+            fi
+          fi
+          echo "bypass: $bypass"
+          echo "bypass=$bypass" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}

@@ -13,11 +13,19 @@ defaults:
     working-directory: claude/dev-plugin-tests
 
 jobs:
+  # [bypass-ci] in a PR's title or a pushed commit's message skips the
+  # static and db tiers (see bypass-ci.yml).
+  bypass:
+    uses: ./.github/workflows/bypass-ci.yml
+    permissions:
+      pull-requests: read
+
   static:
     name: static (Tier 1)
+    needs: bypass
     runs-on: ubuntu-latest
     # The nightly schedule is for the eval tier; static runs on every push and PR.
-    if: github.event_name != 'schedule'
+    if: needs.bypass.outputs.bypass != 'true' && github.event_name != 'schedule'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,8 +36,9 @@ jobs:
 
   db:
     name: db (Tier 2)
+    needs: bypass
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: needs.bypass.outputs.bypass != 'true' && (github.event_name == 'pull_request' || github.event_name == 'push')
     services:
       mariadb:
         image: mariadb:11.8
