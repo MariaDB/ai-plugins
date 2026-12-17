@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-develop
-description: "Develop the next version of a MariaDB Schema Management (MSM) schema in development/<schema>_next.sql: add, change and drop tables, views, routines, triggers, events, sequences and REST endpoints with plain CREATE and DROP statements sent to msm.set_schema_statements (a changed CREATE TABLE becomes the next update script's ALTER TABLE), change one column, key or name with msm.edit_schema, create, lay out and edit schema diagrams (move, resize, color, notes, layers, connections) with msm.edit_schema_diagram, edit data and grants by section, and keep large sections in SOURCE-included files under development/sections/. Use when evolving an existing MSM schema, editing the _next.sql script, adding, renaming, changing or dropping tables, columns, keys or other schema objects, working on an MSM schema diagram (\"move orders to the left\", \"put these on a layer\"), or splitting a growing script. Read mariadb-schema-management first for the section model."
+description: "Develop the next version of a MariaDB Schema Management (MSM) schema in development/<schema>_next.sql: add, change and drop tables, views, routines, triggers, events, sequences and REST endpoints with CREATE and DROP statements sent to msm.set_schema_statements (a changed CREATE TABLE becomes the next update script's ALTER TABLE), change one column, key or name with msm.edit_schema, reference another schema's tables (msm.import_schema_reference), create, lay out and edit schema diagrams with msm.edit_schema_diagram, edit data and grants by section, and keep large sections in SOURCE-included files under development/sections/. Use when evolving an existing MSM schema, editing the _next.sql script, adding, renaming, changing or dropping tables, columns, keys or other schema objects, adding a foreign key into another schema, working on an MSM schema diagram (\"move orders to the left\", \"put these on a layer\"), or splitting a growing script. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Developing the Next Version
@@ -27,7 +27,8 @@ It names the project folder (pass it as `schema_project_path`), the diagram
 (`diagram=`), and the figures the user has selected, which are what "this",
 "these" or "them" mean in the request. The selected names are figure names as
 `msm.edit_schema_diagram(action="edit")` takes them: tables, views and
-sequences by their object's name. Without such a line, find the project with
+sequences by their object's name (`schema.name` for an object of a referenced
+schema). Without such a line, find the project with
 `msm.list_projects` and the diagram with `msm.get_schema_diagrams()`, and ask
 when more than one fits.
 
@@ -55,6 +56,9 @@ remove one. Edit the rest by section, with `msm.get_section_sql_content` /
   180 (see "REST endpoints in an MSM project").
 - **Diagrams** → section 160 is written by msm only, through the diagram tools
   (see "Schema diagrams"); never edit it.
+- **Tables of another schema** the project's foreign keys point at, or its
+  diagrams show → a referenced schema (see "Other schemas' objects"); never
+  create them in sections 140 or 150.
 
 The development file always describes the **full, current** schema (not a diff) —
 it is the source for the next version snapshot. The *migration* from the
@@ -92,7 +96,10 @@ msm.set_schema_statements(
   or `DROP` of a table, sequence, view, procedure, function, trigger or event,
   **named without its schema**, and `CREATE` or `DROP` of a REST service,
   schema, view, procedure or function (see "REST endpoints in an MSM
-  project"). Schema objects and REST items can be mixed in one call.
+  project"). Schema objects and REST items can be mixed in one call. A table,
+  sequence or view named **with** the schema of a stored reference (`CREATE
+  TABLE sakila.film ...`) goes into that reference's file instead (see "Other
+  schemas' objects").
 - **Never `ALTER` or `RENAME`**: both are refused. To change a table, send its
   whole new `CREATE TABLE`.
 - **A new object is added**: a table or sequence to section 140, the others to
@@ -127,7 +134,8 @@ msm.set_schema_statements(
   its current value, change it by hand in section 140 and write an `ALTER
   SEQUENCE` into the update script at release time (see
   `mariadb-schema-management-release`).
-- `expect` (`{kind, name, table?}` per statement, `table` for a trigger)
+- `expect` (`{kind, name, table?, schema?}` per statement, `table` for a
+  trigger, `schema` for an object of a stored reference)
   refuses a statement that creates another object, before anything is written.
 - All statements are one edit: everything is written, or nothing. A refusal
   names the statement ("Statement 2 ..."): fix that one and send them all
@@ -228,6 +236,177 @@ the data, and diagrams follow renamed objects.
 - To add a new object, or to change many parts of a table at once, plain SQL
   through `msm.set_schema_statements` is usually simpler.
 
+## Other schemas' objects: referenced schemas
+
+A project manages one schema. When its tables need foreign keys to tables of
+another schema (`REFERENCES sakila.film (film_id)`), or its diagrams should
+show them, the project **refers** to that schema: `schemaDependencies` in
+`msm.project.json` lists it (read the setting with
+`msm.get_project_information`). msm reads a referenced schema's objects and
+never creates them: its statements are in no release, update script or
+deployment. Never write another schema's `CREATE TABLE` into section 140.
+This needs a MariaDB Shell newer than 26.12.1.
+
+An entry of `schemaDependencies` has one of two forms, and which one decides
+where a change is made:
+
+| Entry | Kind | The objects are | Change them |
+| --- | --- | --- | --- |
+| `"sakila"` | stored reference | plain `CREATE` statements in `development/references/sakila.sql` | in this project, with the tools below |
+| `{"schema": "sakila", "project": "../sakila.msm.project"}` | linked project | that MSM project's development state, read from its folder | in the linked project; msm never writes into it from here |
+
+### Importing a stored reference
+
+With a `db.connect` connection to a server that has the schema:
+
+```text
+msm.import_schema_reference(
+    connection_id=conn,
+    schema="sakila",
+    objects={"tables": ["film", "language"]},   # optional
+    schema_project_path="/path/shop.msm.project",
+)
+```
+
+- It stores the schema's tables, sequences and views as `CREATE` statements
+  in `development/references/<schema>.sql`. `DEFINER` clauses, the schema's
+  own name and `AUTO_INCREMENT` counters are left out, and so are foreign
+  keys to tables the reference does not hold.
+- `objects` is `{tables, sequences, views: [names]}`; a kind left out stores
+  none of it. Without `objects`, a new reference gets every table and
+  sequence, and an existing one the objects it holds already.
+- **The whole file is written again**, so a second call refreshes the
+  reference from the server, and changes made to the file since are gone.
+  To add one table to a reference, name the ones it has too.
+- The schema is added to `schemaDependencies` when it is not there yet, so
+  no settings change is needed first.
+- Refused: the project's own schema, and a schema the project links to
+  another project.
+- The answer has `schema`, `file`, `dependency_added`, the numbers of
+  `tables`, `sequences` and `views` stored, `files` and `warnings`. Tell the
+  user about the warnings.
+
+### Changing a stored reference
+
+Without a server, or to change what was imported, write the reference's
+objects with the tools that change the project's own:
+
+- **`msm.set_schema_statements`**: a `CREATE` or `DROP` of a table, sequence
+  or view **qualified with the reference's schema** goes into its file. One
+  call may mix them with the project's own statements:
+
+  ```text
+  msm.set_schema_statements(
+      statements=[
+          "CREATE TABLE sakila.language (language_id TINYINT UNSIGNED NOT NULL PRIMARY KEY, name CHAR(20) NOT NULL) ENGINE=InnoDB",
+          "DROP TABLE sakila.film_text",
+      ],
+  )
+  ```
+
+  The schema has to be in `schemaDependencies` already: a statement
+  qualified with a schema the project does not refer to is refused.
+- **`msm.edit_schema(..., schema="sakila")`**: structured edits of the
+  reference's tables, sequences and views. Its `base_hash` is the
+  `source_hash` of that schema's entry in the snapshot's
+  `referenced_schemas` (read the `schema_definition` row with
+  `msm.get_schema_diagrams(diagram=)` or `all_rows=True`), not the
+  snapshot's own.
+
+For both:
+
+- **No migration is written.** Nothing is kept for an update script, as the
+  project never deploys these objects.
+- **Tables, sequences and views only.** Routines, triggers and events are
+  refused in a reference.
+- **A reference keeps foreign keys between its own tables only**: a key from
+  a reference's table into a third schema is refused.
+- A table or column that one of the project's own foreign keys points at is
+  not renamed or dropped: change or drop that key first.
+- In the answer, the `statements` entries of a reference's objects carry
+  their `schema`.
+
+### Does a reference still match the server?
+
+`msm.compare_schema` with `reference=` compares a referenced schema's
+development state with the schema of that name on a server, and writes
+nothing:
+
+```text
+msm.compare_schema(
+    connection_id=conn,
+    reference="sakila",
+    schema_project_path="/path/shop.msm.project",
+)
+```
+
+- `reference` is a name of `schemaDependencies`. `expected` is then
+  `development` and `actual` `live` (the defaults; nothing else is taken),
+  `schema` defaults to the reference's name, and `substitutions` is refused.
+- **A stored reference is compared on the objects it holds only**, so a
+  table the server has and the reference never stored is no difference.
+  Where it differs, a warning says to import it again
+  (`msm.import_schema_reference`, which overwrites the file: ask first when
+  the user changed it by hand).
+- **A linked project is compared with all its objects.** A difference there
+  is that project's drift: don't change it from here.
+- The answer has `equal`, `diff` (per kind `added`, `dropped`, `changed`),
+  `uncertain`, `warnings`, `reference` (`name`, `origin`, `project`) and
+  `source_hash` (the reference file's hash, or the linked project's
+  development hash).
+
+### A linked project's schema
+
+A change to a linked schema is refused, with `msm.import_schema_reference`,
+`msm.edit_schema(schema=)` and qualified statements alike:
+
+```text
+The schema `sakila` is kept in the linked project `/path/sakila.msm.project`; change it there.
+```
+
+Make the change in that project instead: call the same tool with the linked
+project's path as `schema_project_path` and the statement unqualified, as a
+change to that project's own schema (it has its own releases and update
+scripts). Tell the user that the change went into the other project. An agent
+has no tool that links a project or removes a referenced schema: when the
+user asks for that, say that it is done in the MariaDB extension, in Edit MSM
+Project on the Referenced Schemas tab (Link Project..., Add Stored Reference,
+Remove; an older extension lacks the tab), and give the review link.
+
+### Foreign keys into a referenced schema
+
+A table of the project may have a foreign key into a schema the project
+refers to, stored or linked. Write the target with its schema, through
+`msm.set_schema_statements` (in the table's `CREATE TABLE`) or
+`msm.edit_schema` (`add_foreign_key`, `add_table`):
+
+```text
+msm.set_schema_statements(
+    statements=[
+        "CREATE TABLE rental_note (id UUID NOT NULL DEFAULT UUID_v7() PRIMARY KEY, film_id SMALLINT UNSIGNED NOT NULL, note TEXT, CONSTRAINT fk_rental_note_film FOREIGN KEY (film_id) REFERENCES sakila.film (film_id)) ENGINE=InnoDB",
+    ],
+)
+```
+
+msm checks the target's table and columns against the referenced schema's
+objects. The refusals, and what to do:
+
+| Refusal | Do this |
+| --- | --- |
+| "... a schema the project does not refer to: add `sakila` to the project's schemaDependencies setting ..." | Import the schema with `msm.import_schema_reference` (it adds the setting), then send the change again. Without a server that has it, ask the user to add the schema in the MariaDB extension (Edit MSM Project, Referenced Schemas, Add Stored Reference), then write the tables the key needs with qualified `CREATE TABLE sakila.film ...` statements |
+| "... cannot look up the tables of another schema ... Update mariadb-lsp, or the MariaDB Shell ..." | The `mariadb-lsp` found is too old for keys into other schemas. Tell the user to update the MariaDB Shell, which comes with it; don't work around it by hand-editing section 140 |
+| `unknown-object` (there is no table, or no column, to reference) | The referenced schema's objects lack the target. For a stored reference, import the table (`msm.import_schema_reference`, naming it and the tables the reference has) or add it with a qualified `CREATE TABLE`; for a linked project, add it in that project. One `msm.set_schema_statements` call may create the reference's table and the key into it |
+
+The key's column types have to match the target's, as for any foreign key:
+read the referenced table's columns from the snapshot's `referenced_schemas`
+entry first.
+
+The deployment never creates the referenced schema: it has to be deployed
+there by whatever owns it. The scripts turn foreign key checks off while they
+run, so a deployment succeeds on a server without the referenced tables
+unless it is run with `check_references` (see
+`mariadb-schema-management-deploy`). Say so when you add such a key.
+
 ## REST endpoints in an MSM project
 
 An MSM project's REST endpoints live in its section 180, which every
@@ -327,7 +506,20 @@ the schema, splitting sections, object templates, online `ALTER TABLE`, and
 diagram pictures. When the user asks to change a project
 setting or rename the schema, say that it is done in the MariaDB extension and
 give the review link (see "Handing the project back" in
-`mariadb-schema-management`). Never edit `msm.project.json` or section 160 by
+`mariadb-schema-management`). The exception is a stored reference in
+`schemaDependencies`, which `msm.import_schema_reference` adds (see "Other
+schemas' objects"); linking another project there is done in the
+extension (Edit MSM Project, Referenced Schemas).
+
+Renaming the schema of a project that other projects link to also changes
+those projects, in development only. Each link gets the new name and folder,
+and so do the `schema.` qualifiers of their foreign keys and views, and their
+diagram figures. A stored reference of the old name is not changed. A linking
+project that has releases has to move its keys in its next release. Tell the
+user this when they ask to rename such a schema, and to check the linking
+projects afterwards. This needs a MariaDB Shell newer than 26.12.1.
+
+Never edit `msm.project.json` or section 160 by
 hand, and don't run `mariadb-shell -- msm ...` from a shell instead: the
 command line skips the check on which projects the user lets LLMs work on.
 
@@ -336,7 +528,10 @@ command line skips the check on which projects the user lets LLMs work on.
 Make and change the diagrams of section 160 through two tools, never in the
 SQL. Read with `msm.get_schema_diagrams`: start with the summary (no
 arguments: each diagram's name, its counts of figures and connections, and its
-`hash`, and whether the snapshot is current, with its `source_hash`), then read
+`hash`, and whether the snapshot is current, with its `source_hash`; for a
+project with `schemaDependencies` also `referenced_schemas`, each with its
+`name`, `origin` (`file` or `project`), table count, `current` and, when it
+could not be read, `error`), then read
 one diagram by name. Change with `msm.edit_schema_diagram(action=...)`; each
 action takes only its own arguments, and a refusal says which ones those are.
 Every answer has `files` (the files written) and, but for `remove`, the
@@ -346,8 +541,9 @@ diagram's `hash` afterwards.
 | --- | --- |
 | List | `msm.get_schema_diagrams()`: the summary |
 | Read one | `msm.get_schema_diagrams(diagram=)`: the schema snapshot row and that diagram's row, with its `hash` (an image figure's picture is left out); `all_rows=True` reads every row |
-| New diagram | `msm.edit_schema_diagram(action="create", diagram=, tables=, views=, sequences=, routines=, events=)`: all tables by default, laid out; the other objects only when named |
-| Add objects, tidy up | `msm.edit_schema_diagram(action="layout", diagram=, tables=, views=, sequences=, routines=, events=, keep_placed=True)`: places the figures without a position; `keep_placed=False` lays all out again |
+| New diagram | `msm.edit_schema_diagram(action="create", diagram=, tables=, views=, sequences=, routines=, events=, referenced=)`: all tables by default, laid out; the other objects, and those of referenced schemas, only when named |
+| Add objects, tidy up | `msm.edit_schema_diagram(action="layout", diagram=, tables=, views=, sequences=, routines=, events=, referenced=, keep_placed=True)`: places the figures without a position; `keep_placed=False` lays all out again |
+| Show another schema's objects | `referenced={"sakila": ["film", "language"]}` with `create` or `layout`: see "Objects of referenced schemas" |
 | Move, resize, restyle, notes, layers, connections | `msm.edit_schema_diagram(action="edit", diagram=, edits=[...], base_hash=)`: see "Editing a diagram" |
 | Replace the whole document | `msm.edit_schema_diagram(action="set", document=, base_hash=)`, no `diagram` (the document carries its name). Only for what `edit` and `layout` can't do, adding REST object figures; see the document format below |
 | Rename | `msm.edit_schema_diagram(action="rename", diagram=, new_name=)`: refused for a name another diagram has, compared case-insensitively |
@@ -374,7 +570,8 @@ msm.edit_schema_diagram(
 
 - **Edits apply in order, all or nothing**: one refused edit writes nothing.
 - **Name figures by their object**: a table, view or sequence figure by the
-  table's, view's or sequence's name, a REST object figure by its
+  table's, view's or sequence's name (`schema.name`, such as `sakila.film`,
+  for an object of a referenced schema), a REST object figure by its
   `restObject` path, a note, image or group figure by its `name`. Any figure
   can also be named by its `id`. A name more than one figure has is refused,
   naming their ids: send the id then. **Layers** go by name or id.
@@ -409,7 +606,7 @@ The ops:
 | `move_layer` | `layer`, `dx`, `dy`; its figures move with it |
 | `remove_layer` | `layer`; its figures stay where they are on the page |
 | `put_on_layer` | `figures`, `layer` (`null` takes them off any layer); they stay where they are on the page, and the layer grows to cover them |
-| `set_connection` | `table` (the table owning the foreign key), `foreignKey`, and any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit`. Only for a connection the diagram has; `action="layout"` adds the missing ones |
+| `set_connection` | `table` (the table owning the foreign key; `schema.table` for a referenced schema's), `foreignKey`, and any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit`. Only for a connection the diagram has; `action="layout"` adds the missing ones |
 
 **Relative requests** ("move orders to the left", "put customers below
 orders", "make room between these"): read the diagram with
@@ -423,13 +620,40 @@ the way, keeping the others where they are. "To the left" means a negative
 routines and events with `action="layout"`, which places them and adds their
 connections.
 
+### Objects of referenced schemas
+
+msm puts the tables, views and sequences of a referenced schema (see "Other
+schemas' objects") on a diagram **only when they are named** in `referenced`,
+with `action="create"` or `action="layout"`; `tables=` and the default of all
+tables are the project's own:
+
+```text
+msm.edit_schema_diagram(
+    action="layout",
+    diagram="Main Diagram",
+    referenced={"sakila": ["film", "language"]},
+)
+```
+
+- The names of one schema are tables, views and sequences alike.
+- Their figures are grey and labelled `schema.table` (`sakila.film`), which
+  is also the name an `edit` finds them by.
+- A foreign key from a table of the project into a referenced table on the
+  diagram gets a connection, and so do the keys between two referenced
+  tables shown.
+- Refused, before anything is written: a schema that is not in
+  `schemaDependencies`, and a name the referenced schema lacks.
+- After adding a foreign key into a referenced schema, add its target table
+  this way, so the diagram shows the key.
+
 ### The `msm-diagram/1` document
 
 What `msm.get_schema_diagrams(diagram=)` returns and `set` takes: `name`,
 `width`, `height`, `layers`, `figures` and `connections`. Figure types:
 `TableFigure` (`table`; its card lists the table's triggers unless
 `triggersExpanded` is false), `ViewFigure` (`view`), `SequenceFigure`
-(`sequence`), `RoutineGroupFigure` (`routines`), `EventGroupFigure`
+(`sequence`; these three have `schema` for an object of a referenced schema,
+and none for the project's own), `RoutineGroupFigure` (`routines`), `EventGroupFigure`
 (`events`), `RestObjectFigure` (`restService`, `restSchema`, `restObject`:
 the paths as section 180 writes them), `NoteFigure` (`text`), `ImageFigure`.
 A figure without `left`/`top` is placed by the layout; an `ImageFigure` sent

@@ -238,6 +238,9 @@ sequences=, routines=, events=)`, which lays out the new figures. Call it with `
 lay the whole diagram out again.
 
 - A project imported from a server has no diagram: create one as above.
+- Tables of another schema that the project's foreign keys point at are not
+  the project's own: they are shown only when named in `referenced=` (see
+  "Other schemas' objects" in `mariadb-schema-management-develop`).
 - A project imported from a Workbench model has the model's diagrams. Read
   them with `msm.get_schema_diagrams()` and don't create another; a model
   without diagrams gets one as above.

@@ -42,6 +42,7 @@ names the versions.
        backup=True,            # optional; dump an existing schema before upgrading
        backup_directory="...", # optional; where the backup is written
        online_alter={...},     # optional; this deployment's online ALTER limits
+       check_references=True,  # optional; see "Referenced schemas"
    )
 ```
 
@@ -76,6 +77,32 @@ with a clear `SIGNAL` error when it cannot safely proceed:
 `deploymentScriptVersions`, the two gap lists) reads the project folder, not
 the server. To see what a server has, query the view through the connection:
 ``db.execute_sql(connection_id=conn, sql="SELECT * FROM `<schema>`.`msm_schema_version`")``.
+
+## Referenced schemas
+
+A project may have foreign keys and views that name tables of other schemas
+(`schemaDependencies`, see `mariadb-schema-management`). The deployment never
+creates those schemas, and the scripts run with foreign key checks off, so
+without a check a missing referenced table is only found later.
+
+`msm.deploy_schema(..., check_references=True)` checks, before any script
+runs, that the server has the other schemas' tables, views and columns the
+version's foreign keys and views name. Where something is missing, the
+deployment is refused and nothing has run; the refusal names what is missing
+and, for a linked project's schema, the project to deploy first. Deploy that
+schema (a linked project with its own `msm.deploy_schema`), then deploy
+again.
+
+- Left out, the project's `checkReferences` setting decides (false where
+  unset; `msm.get_project_information` shows it). An agent can't change that
+  setting: pass `check_references` on each deployment instead. A user who
+  wants another default sets it in the MariaDB extension (Edit MSM Project,
+  Referenced Schemas, Check Referenced Schemas Before Deploying; an older
+  extension lacks it).
+  `check_references=False` turns the check off for one deployment.
+- Pass `check_references=True` for a project with `schemaDependencies`
+  unless the user wants the deployment to run without the other schemas.
+- It needs a MariaDB Shell newer than 26.12.1.
 
 ## Online ALTER TABLE
 
@@ -117,6 +144,9 @@ install is unaffected.
 - Upgrades are only possible along the released-version chain — if a server is on
   a version with no update script leading toward the target, the deployment will
   refuse it. Ensure every release was prepared with its update script filled.
+- A schema the project refers to is never created by the deployment: deploy
+  with `check_references=True` so a missing one is found before anything
+  runs (see "Referenced schemas").
 - Re-running the same version is safe (idempotent objects re-create cleanly; the
   create/upgrade dispatcher is version-guarded).
 

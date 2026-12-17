@@ -54,7 +54,8 @@ deploy vX (create fresh OR upgrade)        →  mariadb-schema-management-deploy
 ├── development/
 │   ├── <schema>_next.sql            # the working script; version lives in section 910
 │   ├── <schema>_update_next.sql     # pending update script: the migration msm keeps
-│   └── sections/                    # optional SOURCE breakout files (see -develop)
+│   ├── sections/                    # optional SOURCE breakout files (see -develop)
+│   └── references/  <schema>.sql    # another schema's objects, a stored reference (below)
 └── releases/
     ├── versions/    <schema>_<x.y.z>.sql              # full CREATE snapshot per release
     ├── updates/     <schema>_<x.y.z>_to_<a.b.c>.sql   # per-release migration (fill by hand)
@@ -64,11 +65,43 @@ deploy vX (create fresh OR upgrade)        →  mariadb-schema-management-deploy
 `msm.project.json` holds `schemaName` (fixed), `copyrights` (holder,
 `yearOfCreation`, `yearOfLastUpdate`, `tracksUpdates`), `license` (`BSD`,
 `GPL-2.0`, `MIT`, `None` or `CUSTOM` with a `customLicense` text),
-`onlineAlter` (see `-deploy`), `maxInlineSectionSize`, `substitutions` and
-`schemaDependencies`. Read them with `msm.get_project_information`. They are
+`onlineAlter` (see `-deploy`), `maxInlineSectionSize`, `substitutions`,
+`schemaDependencies` (see "Referenced schemas" below) and `checkReferences`
+(see `-deploy`). Read them with
+`msm.get_project_information`. They are
 changed in the MariaDB extension (its `msm.set_project_settings` tool is not
 served to agents), which also updates the notices and license blocks of the
-development files; never edit `msm.project.json` by hand.
+development files; never edit `msm.project.json` by hand. The one setting an
+agent's tool writes is a stored reference in `schemaDependencies`, which
+`msm.import_schema_reference` adds.
+
+### Referenced schemas
+
+A project manages one schema, but its foreign keys may point into another one
+(`REFERENCES sakila.film (film_id)`). `schemaDependencies` lists the schemas
+the project refers to. msm reads their objects to check such foreign keys and
+to show them on diagrams, and never creates them: something else deploys
+those schemas. An entry has one of two forms:
+
+- **A name** (`"sakila"`) is a **stored reference**. The project keeps the
+  `CREATE` statements of that schema's tables, views and sequences in
+  `development/references/<schema>.sql`: plain `CREATE` statements, never
+  part of a release, an update script or a deployment. Write the file from a
+  server with `msm.import_schema_reference`, and change it with
+  `msm.set_schema_statements` or `msm.edit_schema`.
+- **`{"schema": "sakila", "project": "../sakila.msm.project"}`** is a
+  **linked project**: the schema is another MSM project, read from its folder
+  as it is in development. msm never writes into that project from this one:
+  a change to its objects is made in the linked project. An agent has no
+  tool that links a project: the user does it in the MariaDB extension (Edit
+  MSM Project, the Referenced Schemas tab, which an older extension lacks).
+
+msm reads a referenced schema again by itself when its file or its linked
+project changed. Referenced schemas need a MariaDB Shell newer than 26.12.1.
+How to import a reference, change it, check it against the server, add
+foreign keys into it and show it on a diagram is in
+`mariadb-schema-management-develop`, "Other schemas' objects"; the check for
+them before a deployment is in `mariadb-schema-management-deploy`.
 
 Versions use **semantic versioning** (`major.minor.patch`). The development file
 carries the `_next` suffix (no version in the name); the version is stored in the
@@ -192,7 +225,7 @@ script, sections **140, 240, 170, 270** become the *body of a stored procedure*
 
 ## The `msm.*` MCP tools
 
-An MCP server serves an agent these 16 `msm.*` tools:
+An MCP server serves an agent these 18 `msm.*` tools:
 
 - **Project:** `msm.create_project`, `msm.list_projects` (with each project's
   `development_version` and `last_released_version`),
@@ -212,7 +245,8 @@ An MCP server serves an agent these 16 `msm.*` tools:
   `msm.set_section_sql_content` for objects or REST items.
   `msm.edit_schema` changes part of an object by structured edits (one
   column's definition, a rename, a key or index) against the snapshot's
-  `source_hash`.
+  `source_hash`. Both also change the objects of a stored reference (see
+  "Referenced schemas").
 - **Diagrams:** `msm.get_schema_diagrams` reads them (no arguments: the
   summary, each diagram's name and counts; `diagram=`: that diagram and the
   schema snapshot; `all_rows=True`: every row), each with its `hash`.
@@ -224,8 +258,15 @@ An MCP server serves an agent these 16 `msm.*` tools:
 - **Release:** `msm.prepare_release`, `msm.generate_deployment_script`.
 - **Need an open `db.connect` connection** (served only with the `db` group):
   `msm.deploy_schema`, `msm.list_live_schema_objects`,
-  `msm.import_live_schema`. `msm.import_live_schema` starts a task: follow it
+  `msm.import_live_schema`, `msm.import_schema_reference`.
+  `msm.import_live_schema` starts a task: follow it
   with `task.get`, stop it with `task.cancel`.
+  `msm.import_schema_reference` stores another schema's tables, sequences and
+  views in the project as a stored reference. `msm.compare_schema` compares
+  two versions of a schema and writes nothing: a schema on a server with what
+  was deployed or with the project, two versions of the project (this pair
+  needs no connection), or, with `reference=`, a referenced schema with the
+  server.
 
 The other msm tools (project settings and the project list's management,
 schema rename, section splitting, object templates, online
@@ -313,7 +354,7 @@ Do not change an existing table's primary-key strategy unless requested.
 ## See Also
 
 - `mariadb-schema-management-create` — scaffold or import the project (from a server or a Workbench model) and author the initial schema.
-- `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. SOURCE breakout files.
+- `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. referenced schemas and SOURCE breakout files.
 - `mariadb-schema-management-release` — prepare a release, fill the update script, generate the deployment script.
 - `mariadb-schema-management-deploy` — create or upgrade a schema on a live server.
 - `mariadb-schema-create-script` — the standalone (non-MSM) single create script.
