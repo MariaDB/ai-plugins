@@ -66,6 +66,8 @@ const COVERED_API = new Map([
   ["msm.deploy_schema", "msm.deploy_schema"],
   ["msm.list_live_schema_objects", "msm.list_live_schema_objects"],
   ["msm.import_live_schema", "msm.import_live_schema"],
+  ["msm.import_schema_reference", "msm.import_schema_reference"],
+  ["msm.compare_schema", "msm.compare_schema"],
   ["msm.import_workbench_model", "msm.import_workbench_model"],
   ["msm.list_schema_diagrams", "msm.get_schema_diagrams"],
   ["msm.create_schema_diagram", "msm.edit_schema_diagram"],
