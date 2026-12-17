@@ -171,6 +171,8 @@
       sql: false
     - name: mariadb-schema-management-develop
       sql: false
+    - name: mariadb-schema-management-extension
+      sql: false
     - name: mariadb-schema-management-release
       sql: false
     - name: mariadb-schema-management

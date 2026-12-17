@@ -25,7 +25,7 @@ mariadb_baseline: "11.8 LTS"
 shell_floor: "26.12.1"
 plugin_version: "26.12.1"     # set by scripts/set-plugin-version.sh
 tool_count: 59
-skill_count: 85
+skill_count: 86
 
 # --- Build -----------------------------------------------------------------
 markdown: kramdown

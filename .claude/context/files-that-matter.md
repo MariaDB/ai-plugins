@@ -6,6 +6,7 @@
 
 - `additional-skills/rest/mariadb-rest-service-create/SKILL.md` -> CONFIGURE REST METADATA → CREATE REST SERVICE/SCHEMA → REST VIEW (GraphQL block, @KEY/@SORTABLE/@UNNEST/CRUD) + REST PROCEDURE/FUNCTION.
 - `additional-skills/rest/mariadb-rest-service-{update-endpoints,authorization,show,drop}/SKILL.md` -> ALTER; auth apps/users/roles + GRANT/REVOKE REST; SHOW REST / SHOW CREATE REST; DROP REST.
+- `additional-skills/schema-management/mariadb-schema-management-extension/SKILL.md` -> running and writing MSM extensions (shell plugins with `msm=`); needs a shell release after 26.12.1.
 - `additional-skills/schema-management/mariadb-schema-management{,-create,-develop,-release,-deploy}/SKILL.md` -> MSM lifecycle (overview + 4 steps; `-create` asks for native `UUID NOT NULL DEFAULT UUID_v7()` primary keys on client-facing tables, never `CHAR(36)`; `-develop` documents referenced schemas and SOURCE breakout files; `-deploy` online ALTER and `check_references`; `-release` the fill-update-then-generate order).
 - `additional-skills/sql/mariadb-schema-create-script/SKILL.md` -> standalone (non-MSM) create-script conventions; the e2e Start-Block assertion.
 - `additional-skills/README.md` -> the single sources & licensing doc for the vendored skills; external skills licensed per their origin repos, `additional-skills/` ones GPL-2.0. Every plugin README that ships skills links to it.

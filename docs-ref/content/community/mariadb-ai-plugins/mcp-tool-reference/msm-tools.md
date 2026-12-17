@@ -18,6 +18,8 @@ The `msm.*` tools manage database schemas with MariaDB Schema Management (MSM). 
 
 The MCP server serves the following 18 `msm.*` tools. The server offers the last five only when it also serves the `db.*` group, because they work with a connection. `msm.compare_schema` needs one only when a side of the comparison is on a server.
 
+Two more tools, `msm.list_extensions` and `msm.run_extension`, run MSM extensions. The server offers them only where the user allows an extension. See [MSM Extensions](#msm-extensions).
+
 | Tool | Description |
 | --- | --- |
 | `msm.create_project` | Creates a schema project directory, `<schema>.msm.project/`. |
@@ -355,6 +357,37 @@ Tables are compared by their columns, indexes, foreign keys, checks, and options
 With `reference`, a stored reference is compared on the objects that it holds only, and where it differs, a warning names `msm.import_schema_reference`. A linked project is compared on all its objects.
 
 The result has the `schema`, the sides compared as `expected` and `actual`, `version` (the version that MSM deployed on the server, or `null`), `snapshot_current`, `source_hash` (of the development side compared), `equal`, `diff`, `uncertain`, and `warnings`, and with `reference`, `reference` with its `name`, `origin`, and `project`. `diff` has `added`, `dropped`, and `changed` for each kind of object. `uncertain` lists texts, such as a view's `SELECT`, that are written differently and may mean the same: read their `expected` and `actual` to judge them.
+
+## MSM Extensions
+
+An MSM extension is a function of an installed MariaDB Shell plugin that works on a schema project, such as `msmAuditLog.generateTriggers`, which writes audit log triggers for the project's tables. An extension rewrites the files that it generates as a whole, so don't edit them by hand.
+
+The MCP server that the MariaDB VS Code extension starts (`--gui`) serves every installed extension. Any other server serves only the extensions that the user allows with `mcp setup --msmExtensions=<id>[,<id>...]`, and offers the two tools only when at least one is allowed. The server reads the list when it starts.
+
+### msm.list_extensions
+
+Lists the MSM extensions that the server serves. The tool is read only.
+
+| Argument | Description |
+| --- | --- |
+| `schema_project_path` | The path of the schema project directory, for each extension's last run there. Default: the working directory. |
+| `target` | Optional. Only the extensions offered for this target: `project`, `schema`, `table`, `view`, `procedure`, `function`, `trigger`, `event`, or `sequence`. |
+
+The result has `extensions` and `problems`. Each extension has its id (`extension`), `caption`, `description`, `icon`, `targets`, the `objects` (kinds) or the single `object` it works on, its `parameters` (`name`, `type`, `required`, `default`, `description`, `caption`, `choices`), its `last_run` in the project, and `stale`, which is `true` when the development script changed since that run. `problems` says why a plugin function with an MSM definition isn't offered.
+
+### msm.run_extension
+
+Runs an MSM extension on a schema project. Its arguments are stored as the extension's last run in `msm.project.json`.
+
+| Argument | Description |
+| --- | --- |
+| `extension` | The extension's id, such as `msmAuditLog.generateTriggers`. |
+| `schema_project_path` | The path of the schema project directory. Default: the working directory. |
+| `objects` | Optional. For an extension that works on a selection, the names by kind, such as `{"tables": ["orders"]}`. Default: the extension's own default. |
+| `object` | For an extension that works on one object: `{kind, name}`, and `table` for a trigger. |
+| `options` | Optional. The extension's other parameters, by name. |
+
+The result has the `extension`, a `message`, the `files` written, `warnings`, and `result`, which is what the extension returned beyond these.
 
 ## Script Sections
 

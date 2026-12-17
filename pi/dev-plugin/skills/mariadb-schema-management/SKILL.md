@@ -267,6 +267,12 @@ An MCP server serves an agent these 18 `msm.*` tools:
   was deployed or with the project, two versions of the project (this pair
   needs no connection), or, with `reference=`, a referenced schema with the
   server.
+- **MSM extensions:** `msm.list_extensions` and `msm.run_extension` run the
+  functions installed shell plugins offer on a project (e.g.
+  `msmAuditLog.generateTriggers`, audit log triggers for the tables), only
+  those the user allowed with `mcp setup --msmExtensions`; without one allowed
+  the two tools are not served. Writing one is
+  `mariadb-schema-management-extension`.
 
 The other msm tools (project settings and the project list's management,
 schema rename, section splitting, object templates, online
@@ -357,4 +363,5 @@ Do not change an existing table's primary-key strategy unless requested.
 - `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. referenced schemas and SOURCE breakout files.
 - `mariadb-schema-management-release` — prepare a release, fill the update script, generate the deployment script.
 - `mariadb-schema-management-deploy` — create or upgrade a schema on a live server.
+- `mariadb-schema-management-extension` — run, write, test and publish MSM extensions (shell plugins that generate SQL into a project).
 - `mariadb-schema-create-script` — the standalone (non-MSM) single create script.
