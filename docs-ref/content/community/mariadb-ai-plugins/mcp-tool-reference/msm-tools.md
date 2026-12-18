@@ -360,7 +360,15 @@ The result has the `schema`, the sides compared as `expected` and `actual`, `ver
 
 ## MSM Extensions
 
-An MSM extension is a function of an installed MariaDB Shell plugin that works on a schema project, such as `msmAuditLog.generateTriggers`, which writes audit log triggers for the project's tables. An extension rewrites the files that it generates as a whole, so don't edit them by hand.
+An MSM extension is a function of an installed MariaDB Shell plugin that works on a schema project. An extension rewrites the files that it generates as a whole, so don't edit them by hand.
+
+MSM ships these extensions in the `msmCoreExt` collection:
+
+| Extension | What it does |
+| --- | --- |
+| `msmCoreExt.generateAuditLogTriggers` | Writes triggers that log every change of the selected tables into an `audit_log` table, and creates that table if the schema has none. |
+| `msmCoreExt.exportSchemaOverview` | Writes an overview of the schema, in Markdown or as an interactive HTML page, into the folder given as `directory`. It includes each object's comments and its SQL. It changes nothing in the project. |
+| `msmCoreExt.colorFigures` | Gives the figures selected on a diagram the colour `color` (`#RRGGBB`). |
 
 The MCP server that the MariaDB VS Code extension starts (`--gui`) serves every installed extension. Any other server serves only the extensions that the user allows with `mcp setup --msmExtensions=<id>[,<id>...]`, and offers the two tools only when at least one is allowed. The server reads the list when it starts.
 
@@ -373,7 +381,7 @@ Lists the MSM extensions that the server serves. The tool is read only.
 | `schema_project_path` | The path of the schema project directory, for each extension's last run there. Default: the working directory. |
 | `target` | Optional. Only the extensions offered for this target: `project`, `schema`, `table`, `view`, `procedure`, `function`, `trigger`, `event`, `sequence`, or `diagram`. |
 
-The result has `extensions` and `problems`. Each extension has its id (`extension`), `caption`, `description`, `icon`, `targets`, the `objects` (kinds) or the single `object` it works on, `diagram` (`{}` for an extension that works on a diagram), its `parameters` (`name`, `type`, `required`, `default`, `description`, `caption`, `choices`), its `last_run` in the project, and `stale`, which is `true` when the development script changed since that run. `problems` says why a plugin function with an MSM definition isn't offered.
+The result has `extensions` and `problems`. Each extension has its id (`extension`), `caption`, `description`, `icon`, `targets`, the `objects` (kinds) or the single `object` it works on, `diagram` (`{}` for an extension that works on a diagram), its `parameters` (`name`, `type`, `required`, `default`, `description`, `caption`, `choices`, and `input`, which is `directory` for a folder), its `last_run` in the project, and `stale`, which is `true` when the development script changed since that run. `problems` says why a plugin function with an MSM definition isn't offered.
 
 ### msm.run_extension
 
@@ -381,14 +389,14 @@ Runs an MSM extension on a schema project. Its arguments are stored as the exten
 
 | Argument | Description |
 | --- | --- |
-| `extension` | The extension's id, such as `msmAuditLog.generateTriggers`. |
+| `extension` | The extension's id, such as `msmCoreExt.generateAuditLogTriggers`. |
 | `schema_project_path` | The path of the schema project directory. Default: the working directory. |
 | `objects` | Optional. For an extension that works on a selection, the names by kind, such as `{"tables": ["orders"]}`. Default: the extension's own default. |
 | `object` | For an extension that works on one object: `{kind, name}`, and `table` for a trigger. |
-| `options` | Optional. The extension's other parameters, by name. |
+| `options` | Optional. The extension's other parameters, by name. A folder parameter (`input` is `directory`) can be relative: it's taken from the project directory, and `~` is expanded. |
 | `diagram` | For an extension that works on a diagram: `{name, figures}`, the diagram and the IDs of the figures meant. The extension also gets the objects that those figures show. An ID that the diagram doesn't have is left out, with a warning. |
 
-The result has the `extension`, a `message`, the `files` written, `warnings`, `diagrams` (the diagrams that the extension changed), and `result`, which is what the extension returned beyond these.
+The result has the `extension`, a `message`, the `files` written (including any file the extension writes outside the project), `warnings`, `diagrams` (the diagrams that the extension changed), and `result`, which is what the extension returned beyond these.
 
 ## Script Sections
 

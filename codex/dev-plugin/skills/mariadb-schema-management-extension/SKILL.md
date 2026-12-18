@@ -14,11 +14,22 @@ the project, and msm offers it everywhere a project is worked on:
 - the MariaDB VS Code extension: the puzzle-piece button on an MSM Projects
   item opens the MSM Extension wizard.
 
-The audit log extension that comes with msm (`msmAuditLog.generateTriggers`)
-is the worked example: it creates an `audit_log` table and writes three
-triggers per table into a generated file. Use it as the model for any
-extension that derives SQL from the tables. It needs a MariaDB Shell whose
-`@plugin_function` takes `msm=` (a release after 26.12.1).
+msm ships a collection of extensions, `msmCoreExt`
+(`msm_plugin/extensions/msm_core_extensions_plugin`), one module each. Use
+them as models:
+
+- `msmCoreExt.generateAuditLogTriggers` creates an `audit_log` table and
+  writes three triggers per table into a generated file: the model for any
+  extension that derives SQL from the tables.
+- `msmCoreExt.exportSchemaOverview` writes a Markdown or HTML overview of
+  the schema into a folder outside the project: the model for an extension
+  that only reads the project (a `directory` parameter, `get_object_sql`,
+  `wrote`).
+- `msmCoreExt.colorFigures` colours the figures selected on a diagram: the
+  model for the `diagram` target.
+
+Extensions need a MariaDB Shell whose `@plugin_function` takes `msm=` (a
+release after 26.12.1).
 
 ## Running one
 
@@ -57,24 +68,37 @@ pytest.
 
 ```text
 order_history_plugin/
-  init.py          # @plugin object, @plugin_function(msm=...)
+  init.py          # the @plugin object; imports the extension modules
   history.py       # builds the SQL from a schema snapshot; no shell imports
-  extension.py     # the run: extension_api calls around history.py
+  extension.py     # the run, with its @plugin_function(msm=...)
   README.md
 ```
 
+Give each extension a module of its own that carries its
+`@plugin_function`, as `msmCoreExt` does; `init.py` declares the plugin
+object and imports the modules. Adding an extension is then one module and
+one import line.
+
 ```python
 # init.py
-from mysqlsh.plugin_manager import plugin, plugin_function
-
-# Import your modules here, while the plugin loads: the shell takes the
-# plugins folder off sys.path again afterwards
-from order_history_plugin import extension
+from mysqlsh.plugin_manager import plugin
 
 
 @plugin
 class orderHistory:
     """History tables for MSM schema projects."""
+
+
+# Import the modules here, while the plugin loads: the shell takes the
+# plugins folder off sys.path again afterwards. Each registers its extension
+from order_history_plugin import extension  # noqa: E402, F401
+```
+
+```python
+# extension.py
+from mysqlsh.plugin_manager import plugin_function
+
+from order_history_plugin import history
 
 
 @plugin_function(
@@ -101,7 +125,11 @@ def add_history_tables(schema_project_path, objects=None, suffix="_history"):
     Returns:
         A message, the warnings and the tables done.
     """
-    return extension.add_history_tables(schema_project_path, objects, suffix)
+    from msm_plugin.lib import extension_api
+
+    snapshot = extension_api.get_schema_snapshot(schema_project_path)
+    tables = extension_api.select_objects(snapshot, objects, ["tables"]).get("tables", [])
+    ...
 ```
 
 ### The rules msm checks
@@ -126,6 +154,10 @@ def add_history_tables(schema_project_path, objects=None, suffix="_history"):
 - **Every other parameter** is a wizard field and an MCP `options` key: its
   type, text and default come from the docstring's `Args:` entry and the
   signature. Give drop-downs with `parameters: {name: {"choices": [...]}}`.
+  `parameters: {name: {"input": "directory"}}` makes a parameter a folder:
+  the wizard shows a folder picker, and msm passes the function the
+  absolute folder (`~` expanded, a relative one the project folder's) while
+  the last run keeps it as typed.
 - `targets`: where the wizard offers it: `project`, `schema`, an object
   kind (`table`, `view`, ...), or `diagram`. An extension with a table selection should
   list `table` too: the wizard then pre-selects the table the user clicked.
@@ -153,6 +185,10 @@ or msm.project.json yourself.
 | `write_generated_part(path, section_id, file_name, sql, title=)` | Everything the extension writes again on every run (triggers, views derived from the tables). |
 | `list_diagrams(path)` / `get_diagram(path, name)` | The diagrams with their hashes; one diagram's `document`, `hash` and the stored schema snapshot. |
 | `create_diagram`, `layout_diagram`, `edit_diagram(path, name, edits, base_hash=)` | Diagram changes through msm's own code, as `msm.edit_schema_diagram`'s create, layout and edit (same edit ops; a stale `base_hash` is refused). Never write a diagram document yourself. |
+| `select_objects(snapshot, objects, kinds)` | The snapshot's objects the run's `objects` names, `{kind: [objects]}`, in the order named; every object of the kinds for None; refuses a name the schema lacks. Use it rather than matching names yourself. |
+| `get_object_sql(path, kind, name, snapshot=)` | An object's statement as the script writes it, `{sql, comment, file, line}`; `comment` is its doc comment right above it, without msm's banners and group headings. Pass the snapshot when reading many. |
+| `directory_path(path, directory)` | A folder as msm resolves a directory parameter, for a function also called directly. |
+| `wrote(paths)` | Names files you write yourself (an export outside the project) in the answer's `files`. |
 | `warn(message)` | A warning for the answer. |
 
 **Generated parts** are whole breakout files in `development/sections/` that

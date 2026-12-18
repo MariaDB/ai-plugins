@@ -268,8 +268,10 @@ An MCP server serves an agent these 18 `msm.*` tools:
   needs no connection), or, with `reference=`, a referenced schema with the
   server.
 - **MSM extensions:** `msm.list_extensions` and `msm.run_extension` run the
-  functions installed shell plugins offer on a project (e.g.
-  `msmAuditLog.generateTriggers`, audit log triggers for the tables), only
+  functions installed shell plugins offer on a project (msm ships
+  `msmCoreExt.generateAuditLogTriggers`, audit log triggers for the tables,
+  `msmCoreExt.exportSchemaOverview`, a Markdown or HTML overview of the
+  schema, and `msmCoreExt.colorFigures`, colours for figures on a diagram), only
   those the user allowed with `mcp setup --msmExtensions`; without one allowed
   the two tools are not served. Writing one is
   `mariadb-schema-management-extension`.
