@@ -541,7 +541,7 @@ diagram's `hash` afterwards.
 | --- | --- |
 | List | `msm.get_schema_diagrams()`: the summary |
 | Read one | `msm.get_schema_diagrams(diagram=)`: the schema snapshot row and that diagram's row, with its `hash` (an image figure's picture is left out); `all_rows=True` reads every row |
-| New diagram | `msm.edit_schema_diagram(action="create", diagram=, tables=, views=, sequences=, routines=, events=, referenced=)`: all tables by default, laid out; the other objects, and those of referenced schemas, only when named |
+| New diagram | `msm.edit_schema_diagram(action="create", diagram=, tables=, views=, sequences=, routines=, events=, referenced=, setup=)`: all tables by default, laid out; the other objects, and those of referenced schemas, only when named. `setup` takes what `set_diagram` takes (see "Pages and diagram options"); 1 × 1 A4 portrait pages by default, more where the figures need them |
 | Add objects, tidy up | `msm.edit_schema_diagram(action="layout", diagram=, tables=, views=, sequences=, routines=, events=, referenced=, keep_placed=True)`: places the figures without a position; `keep_placed=False` lays all out again |
 | Show another schema's objects | `referenced={"sakila": ["film", "language"]}` with `create` or `layout`: see "Objects of referenced schemas" |
 | Move, resize, restyle, notes, layers, connections | `msm.edit_schema_diagram(action="edit", diagram=, edits=[...], base_hash=)`: see "Editing a diagram" |
@@ -580,8 +580,10 @@ msm.edit_schema_diagram(
   document `msm.get_schema_diagrams` returns, a figure on a layer has
   `left`/`top` relative to its layer: its page position is its own plus its
   layer's.
-- **The page grows** to fit what moved or was added. A layer that figures are
-  put on or moved within grows to cover them; neither ever shrinks.
+- **The page grows** to fit what moved or was added, a whole page at a time:
+  a diagram's `width` and `height` are always whole pages. A layer that
+  figures are put on or moved within grows to cover them; neither ever
+  shrinks.
 - **`base_hash`**: pass the diagram's `hash` from the summary, the read, or
   the last answer. When the user changed the diagram since (it is open in the
   extension), the call is refused with "The diagram `X` changed since the
@@ -591,14 +593,16 @@ msm.edit_schema_diagram(
 - **The answer** has `changed`: one `{type, id, action}` per figure, layer or
   connection, with `type` `figure`, `layer` or `connection` and `action`
   `added`, `changed` or `removed`. A new note or layer's `id` is there.
+  `set_diagram` adds `{type: "diagram", id: <the diagram's name>, action:
+  "changed"}`.
 
 The ops:
 
 | Op | Members |
 | --- | --- |
 | `move_figures` | `figures`, and `dx` and `dy` (move by), or `left` and `top` (the figures keep their arrangement, and its top left corner goes there) |
-| `resize_figure` | `figure`, `width` and/or `height` (the figure then keeps that size) |
-| `set_figure` | `figure` and any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`; `name` for a note, image or group figure; `text` for a note |
+| `resize_figure` | `figure`, `width` and/or `height` (the figure then keeps that size: it gets `manualSizing`) |
+| `set_figure` | `figure` and any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`; `name` for a note, image or group figure; `text` for a note. A changed `expanded` or `*Expanded` flag sizes the figure's height again, unless it has `manualSizing` |
 | `remove_figures` | `figures`; their connections go too. The objects stay in the schema |
 | `add_note` | `text`, `left`, `top`, and optionally `width`, `height`, `color` |
 | `add_layer` | `name`, optionally `color`, and `figures` or the rectangle `left`, `top`, `width`, `height` (all four). With `figures` and no rectangle the layer is their bounding box plus a margin; with neither, refused |
@@ -607,6 +611,7 @@ The ops:
 | `remove_layer` | `layer`; its figures stay where they are on the page |
 | `put_on_layer` | `figures`, `layer` (`null` takes them off any layer); they stay where they are on the page, and the layer grows to cover them |
 | `set_connection` | `table` (the table owning the foreign key; `schema.table` for a referenced schema's), `foreignKey`, and any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit`. Only for a connection the diagram has; `action="layout"` adds the missing ones |
+| `set_diagram` | any of `showIndexes`, `showForeignKeys`, `showSectionNames`, `description`, `pageSettings`, `pages`: see "Pages and diagram options" |
 
 **Relative requests** ("move orders to the left", "put customers below
 orders", "make room between these"): read the diagram with
@@ -619,6 +624,38 @@ the way, keeping the others where they are. "To the left" means a negative
 **Showing more objects** is not an edit: add tables, views, sequences,
 routines and events with `action="layout"`, which places them and adds their
 connections.
+
+### Pages and diagram options
+
+`set_diagram` (an `edit` op) and `create`'s `setup` take the same members:
+
+- **`showIndexes`, `showForeignKeys`**: whether table cards have that section
+  at all; `false` by default.
+- **`showSectionNames`**: whether table and view cards head their sections;
+  `true` by default. Without headings, a closed section is left out.
+- A changed option sizes every figure's height again, except figures with
+  `manualSizing`.
+- **`description`**: the diagram's description; `""` removes it.
+- **`pageSettings`**: `paper` (`A3`, `A4`, `A5`, `Letter`, `Legal` or
+  `Tabloid`), `orientation` (`portrait` or `landscape`), `marginLeft`,
+  `marginTop`, `marginRight`, `marginBottom` (in mm) and `scale` (diagram
+  units per mm). Members left out take Workbench's defaults: A4 portrait,
+  margins 6.35/6.35/6.35/14.46, scale 5. Changing the settings keeps the
+  number of pages.
+- **`pages`**: `{horizontal, vertical}`, the number of pages, whole numbers of
+  at least 1. Refused where the figures would not fit; the error names the
+  smallest count that fits.
+
+To make a diagram for printing on several pages, pass
+`setup={"pageSettings": {"paper": "A3", "orientation": "landscape"}, "pages":
+{"horizontal": 2, "vertical": 1}}` on `create`, or send the same as a
+`set_diagram` edit later:
+
+```text
+edits=[{"op": "set_diagram", "showIndexes": true,
+        "pageSettings": {"paper": "A3", "orientation": "landscape"},
+        "pages": {"horizontal": 2, "vertical": 1}}]
+```
 
 ### Objects of referenced schemas
 
@@ -649,7 +686,10 @@ msm.edit_schema_diagram(
 ### The `msm-diagram/1` document
 
 What `msm.get_schema_diagrams(diagram=)` returns and `set` takes: `name`,
-`width`, `height`, `layers`, `figures` and `connections`. Figure types:
+`width`, `height`, `layers`, `figures` and `connections`, and optionally
+`pageSettings`, `description`, `showIndexes`, `showForeignKeys` and
+`showSectionNames` (as `set_diagram` takes them; `set` stores them as given,
+refusing wrong `pageSettings`). Figure types:
 `TableFigure` (`table`; its card lists the table's triggers unless
 `triggersExpanded` is false), `ViewFigure` (`view`), `SequenceFigure`
 (`sequence`; these three have `schema` for an object of a referenced schema,

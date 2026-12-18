@@ -97,7 +97,9 @@ needs no server connection. What lands where:
 - User-defined types are replaced by their SQL definition.
 - The schema snapshot is made from that SQL, then the model's **EER
   diagrams** are added: tables, views, routine groups, notes and images, with
-  their connections.
+  their connections. Each diagram gets `showIndexes` true and the model's
+  page settings; a paper size msm doesn't know gives a warning, and those
+  diagrams get A4 portrait pages.
 - Scripts attached to the model are **never imported**; they are listed in
   `scripts_not_imported`.
 

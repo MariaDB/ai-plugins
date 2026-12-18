@@ -84,7 +84,7 @@ Copilot takes 128) within it.
 | Tool | Arguments | Notes |
 | --- | --- | --- |
 | `msm.create_project` | `schema_name`, `target_path`, `copyright_holder`, `license`, `overwrite_existing`, … | Scaffolds `<schema>.msm.project/` and adds it to the project list. An unrecognized `license` name is rejected. |
-| `msm.import_workbench_model` | `model_path`, `target_path`, `schema`, `copyright_holder`, `license`, … | Creates a project from a MySQL Workbench model (`.mwb`): tables, foreign keys and the model's rows (section 140), views, routines, triggers and events (150), roles and grants (170), and the model's EER diagrams. Attached scripts are listed in `scripts_not_imported`, not imported; review them and `warnings` with the user. Needs no connection. |
+| `msm.import_workbench_model` | `model_path`, `target_path`, `schema`, `copyright_holder`, `license`, … | Creates a project from a MySQL Workbench model (`.mwb`): tables, foreign keys and the model's rows (section 140), views, routines, triggers and events (150), roles and grants (170), and the model's EER diagrams (with `showIndexes` true and the model's page settings; an unknown paper gives a warning and A4 portrait pages). Attached scripts are listed in `scripts_not_imported`, not imported; review them and `warnings` with the user. Needs no connection. |
 | `msm.list_projects` | — | The projects of the project list an agent may work on, with each one's `development_version` and `last_released_version`. |
 | `msm.get_project_information` | `schema_project_path` | The project's settings and versions as `"x.y.z"`: `currentDevelopmentVersion`, `lastReleasedVersion`, `releasedVersions` and `deploymentScriptVersions` (oldest first), and what keeps `deploy_schema` from running: `missingDeploymentScripts` (released versions without a deployment script; generate each with `generate_deployment_script`) and `unreleasedDeploymentScripts` (deployment scripts of no release). |
 | `msm.set_development_version` | `version`, `schema_project_path` | Sets the version in section 910 of the development script. |
@@ -93,7 +93,7 @@ Copilot takes 128) within it.
 | `msm.set_schema_statements` | `statements`, `renames`, `dropped_columns`, `expect`, `replaces`, `base_hash`, `schema_project_path` | Takes plain SQL, one statement per item, no `DELIMITER` lines: `CREATE` and `DROP` of tables, sequences, views, routines, triggers and events (named without the schema; a table, sequence or view qualified with a stored reference's schema goes into that reference's file, with no migration) and of REST services, schemas, views, procedures and functions, mixed in one call and written all or nothing. `ALTER` and `RENAME` are refused. Adds, replaces or **changes** objects, each in the right section. A changed `CREATE TABLE` must be complete (a left-out column is dropped, a left-out table option removed; `AUTO_INCREMENT=n` is kept); after a release its `ALTER TABLE` is kept for the next update script. `renames` (`{table: {old: new}}`) keeps a renamed column's data; a drop that looks like a rename is refused until `renames` or `dropped_columns` (`{table: [column]}`) says which it is. `base_hash` is optional. An existing sequence is refused. A `DROP` (`DROP TABLE t, u` drops both; `IF EXISTS` skips what the project lacks) is kept for the next update script after a release; it is refused for an object another one needs. REST statements go into section 180 as `CREATE OR REPLACE` (`IF NOT EXISTS` is refused) and must name their service and schema (`ON SERVICE /svc SCHEMA /p`, `FROM SERVICE /svc SCHEMA /p`; relying on `USE REST` is refused); a REST `DROP` removes the item and what is on it, and the next release's section 280 drops it on servers. `replaces` renames a REST object. Each entry of the answer's `statements` has an `action`: `added`, `replaced`, `unchanged`, `dropped` or `skipped`; a refusal names the statement (`Statement 2 ...`). |
 | `msm.edit_schema` | `edits`, `base_hash`, `schema`, `schema_project_path` | Changes objects by structured edits instead of SQL, applied in order, all or nothing: `modify_column` (`table`, `column`, `new_column`: the whole column as the snapshot has it), `rename_table`, `rename_column`, `add_column`, `drop_column`, `set_table_options`, `add_index`, `set_primary_key`, `add_foreign_key`, … and add, replace, rename and drop ops for views, routines, triggers, events and sequences. `base_hash` (required) is the snapshot's `source_hash` from the `get_schema_diagrams` summary; a stale one is refused. Keeps the same migration statements as `set_schema_statements`; renames keep data and diagrams follow them. Answers with `rows` (the new `source_hash` among them), `files`, `migration`, `notes`. `schema` names a stored reference to edit instead (its tables, sequences and views; `base_hash` is then its `referenced_schemas` entry's `source_hash`; no migration); a linked schema is refused with its project's path. |
 | `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. No arguments: the summary (each diagram's name, counts and `hash`, and whether the snapshot is current, with its `source_hash`). `diagram`: that diagram, with its `hash`, and the snapshot. `all_rows=True`: every row. |
-| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced`, `keep_placed`, `document`, `edits`, `base_hash`, `new_name`, `schema_project_path` | `create` (`diagram`, the object lists; all tables by default, laid out), `layout` (`diagram`, the lists, `keep_placed=True`; adds objects and lays out the unplaced figures, `False`: all), `edit` (`diagram`, `edits`, `base_hash`; see below), `set` (`document`, `base_hash`; replaces the whole `msm-diagram/1` document, which carries its name), `rename` (`diagram`, `new_name`), `remove` (`diagram`). An argument of another action is refused, naming the ones the action takes. Every answer has `files` and, but for `remove`, the diagram's `hash`. `set` and `edit` refuse a stale `base_hash`: "The diagram `X` changed since the version the change was made against". `referenced` (`create`, `layout`: `{"sakila": ["film"]}`) adds tables, views and sequences of referenced schemas, shown only when named, as grey `sakila.film` figures. |
+| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced`, `keep_placed`, `setup`, `document`, `edits`, `base_hash`, `new_name`, `schema_project_path` | `create` (`diagram`, the object lists, `setup`; all tables by default, laid out), `layout` (`diagram`, the lists, `keep_placed=True`; adds objects and lays out the unplaced figures, `False`: all), `edit` (`diagram`, `edits`, `base_hash`; see below), `set` (`document`, `base_hash`; replaces the whole `msm-diagram/1` document, which carries its name), `rename` (`diagram`, `new_name`), `remove` (`diagram`). An argument of another action is refused, naming the ones the action takes. Every answer has `files` and, but for `remove`, the diagram's `hash`. `set` and `edit` refuse a stale `base_hash`: "The diagram `X` changed since the version the change was made against". `referenced` (`create`, `layout`: `{"sakila": ["film"]}`) adds tables, views and sequences of referenced schemas, shown only when named, as grey `sakila.film` figures. |
 | `msm.prepare_release` | `version`, `next_version`, `schema_project_path`, … | Snapshots the development script and creates the update script, holding the statements `set_schema_statements` kept, plus the REST removals in section 280. |
 | `msm.generate_deployment_script` | `version`, `schema_project_path`, `overwrite_existing` | Composes the create-or-upgrade artifact. Run **after** completing the update script. |
 | `msm.deploy_schema` | `connection_id`, `version`, `schema_project_path`, `backup`, `backup_directory`, `online_alter`, `check_references` | Applies a version to a live server, running each upgrade `ALTER TABLE` online where the server allows. Needs an open `db.connect` connection. Refused while `get_project_information` lists missing or unreleased deployment scripts; the refusal names the versions. `check_references` (default: the project's `checkReferences`, else off) first checks that the server has the other schemas' tables, views and columns the version's foreign keys and views name. |
@@ -112,8 +112,10 @@ Figures are named by their object (a table, view or sequence name; a REST
 object figure by its `restObject` path), others by `name`, any by `id`; a name
 more than one figure has is refused. Layers go by name or id. Coordinates are
 page coordinates (`left` right, `top` down), also for figures on a layer. The
-page, and a layer figures are put on, grow to fit and never shrink. The answer's
-`changed` lists `{type: figure|layer|connection, id, action: added|changed|removed}`.
+page, and a layer figures are put on, grow to fit and never shrink; the page
+grows a whole page at a time, so a diagram's `width` and `height` are whole
+pages. The answer's `changed` lists `{type: figure|layer|connection|diagram,
+id, action: added|changed|removed}`; a `diagram` entry's `id` is its name.
 
 <div class="table-wrap" markdown="1">
 
@@ -121,7 +123,7 @@ page, and a layer figures are put on, grow to fit and never shrink. The answer's
 | --- | --- |
 | `move_figures` | `figures`, and `dx`, `dy` or `left`, `top` (the group keeps its arrangement) |
 | `resize_figure` | `figure`, `width` and/or `height` |
-| `set_figure` | `figure`, any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`; `name` (note, image, group figures), `text` (notes) |
+| `set_figure` | `figure`, any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`; `name` (note, image, group figures), `text` (notes). A changed `expanded` or `*Expanded` flag sizes the figure's height again, unless it has `manualSizing` |
 | `remove_figures` | `figures`; their connections go too |
 | `add_note` | `text`, `left`, `top`, optional `width`, `height`, `color` |
 | `add_layer` | `name`, optional `color`, and `figures` (the layer is their bounding box) or all of `left`, `top`, `width`, `height`; refused with neither |
@@ -130,8 +132,24 @@ page, and a layer figures are put on, grow to fit and never shrink. The answer's
 | `remove_layer` | `layer`; its figures stay where they are on the page |
 | `put_on_layer` | `figures`, `layer` (`null`: off any layer); they keep their page position |
 | `set_connection` | `table`, `foreignKey`, any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit`; only for a connection the diagram has (`layout` adds missing ones) |
+| `set_diagram` | any of `showIndexes`, `showForeignKeys` (whether table cards have that section at all; `false` by default), `showSectionNames` (whether table and view cards head their sections; `true` by default; without headings a closed section is left out), `description` (`""` removes it), `pageSettings`, `pages`. A changed option sizes every figure's height again, except figures with `manualSizing` |
 
 </div>
+
+`pageSettings` has `paper` (`A3`, `A4`, `A5`, `Letter`, `Legal`, `Tabloid`),
+`orientation` (`portrait`, `landscape`), `marginLeft`, `marginTop`,
+`marginRight`, `marginBottom` (mm) and `scale` (diagram units per mm); members
+left out take Workbench's defaults (A4 portrait, margins 6.35/6.35/6.35/14.46,
+scale 5), and a change keeps the number of pages. `pages` is
+`{horizontal, vertical}`, whole numbers of at least 1; refused where the
+figures would not fit, naming the smallest count that does. `create` takes the
+same members as `setup` (default: 1 × 1 A4 portrait pages, more where the
+figures need them), and a `set` document may carry `pageSettings`,
+`description` and the three options, stored as given (wrong `pageSettings` are
+refused). For a diagram printed on several pages, pass
+`setup={"pageSettings": {"paper": "A3", "orientation": "landscape"},
+"pages": {"horizontal": 2, "vertical": 1}}` on `create`, or the same as a
+`set_diagram` edit later.
 
 <div class="callout callout--warn" markdown="1">
 **The ordering rule.** `prepare_release` → **complete the update script** (hand

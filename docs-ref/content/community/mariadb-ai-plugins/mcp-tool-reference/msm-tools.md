@@ -66,7 +66,7 @@ Creates a schema project from a MySQL Workbench model (`.mwb`) and adds it to th
 * Section 150 receives the views, routines, triggers, and events, made idempotent.
 * Section 170 receives the roles and their `GRANT` statements.
 * User-defined types are replaced by their SQL definition.
-* The schema snapshot is made from that SQL, and then the model's EER diagrams are added: tables, views, routine groups, notes, and images, with their connections.
+* The schema snapshot is made from that SQL, and then the model's EER diagrams are added: tables, views, routine groups, notes, and images, with their connections. Each diagram gets `showIndexes` set to `true` and the model's page settings; see [Diagram Pages and Options](#diagram-pages-and-options).
 * Scripts attached to the model aren't imported.
 
 | Argument | Description |
@@ -196,16 +196,16 @@ Section 160 of the development script holds the `msm_schema_diagrams` view. It h
 | Tool | Arguments | Description |
 | --- | --- | --- |
 | `msm.get_schema_diagrams` | `schema_project_path`, `diagram`, `all_rows` | Read only. Without `diagram` and `all_rows`, returns the summary: the snapshot's table count, whether it is current, and its `source_hash`, for a project with referenced schemas the `name`, `origin`, table count, `current`, and any `error` of each, and each diagram's name, counts of figures and connections, and `hash`. With `diagram`, returns that diagram, with its `hash`, and the snapshot. With `all_rows` set to `True`, returns every row. The picture of an image figure is left out. |
-| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced`, `keep_placed`, `document`, `edits`, `base_hash`, `new_name`, `schema_project_path` | Changes a diagram. Each action takes only its own arguments, and the tool refuses an argument that belongs to another action, naming the arguments the action takes. Every answer has the `files` written and, except for `remove`, the diagram's `hash` afterwards. |
+| `msm.edit_schema_diagram` | `action`, `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced`, `keep_placed`, `setup`, `document`, `edits`, `base_hash`, `new_name`, `schema_project_path` | Changes a diagram. Each action takes only its own arguments, and the tool refuses an argument that belongs to another action, naming the arguments the action takes. Every answer has the `files` written and, except for `remove`, the diagram's `hash` afterwards. |
 
 The `action` argument of `msm.edit_schema_diagram` takes these values:
 
 | Action | Arguments | Description |
 | --- | --- | --- |
-| `create` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced` | Adds a diagram, laid out, of the given tables (default: all tables) and of the views, sequences, routines, and events named. Every foreign key between two tables shown gets a connection. |
+| `create` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced`, `setup` | Adds a diagram, laid out, of the given tables (default: all tables) and of the views, sequences, routines, and events named. Every foreign key between two tables shown gets a connection. `setup` takes the members of the `set_diagram` edit (see [Diagram Pages and Options](#diagram-pages-and-options)); by default the diagram has 1 × 1 A4 portrait pages, more where the figures need them. |
 | `layout` | `diagram`, `tables`, `views`, `sequences`, `routines`, `events`, `referenced`, `keep_placed` | Adds the objects named to a diagram and lays out the figures without a position. With `keep_placed` set to `False`, the tool lays out every figure again. |
-| `edit` | `diagram`, `edits`, `base_hash` | Changes the stored diagram by edits, applied in order. Either all edits are written or none is. The result's `changed` has one `{type, id, action}` entry for each figure, layer, or connection, with `type` `figure`, `layer`, or `connection` and `action` `added`, `changed`, or `removed`. |
-| `set` | `document`, `base_hash` | Adds a diagram from an `msm-diagram/1` document, or replaces the diagram of that name. The document carries the name, so `diagram` is refused. A figure without a position is placed by the `layout` action. Use it to replace a whole document; use `edit` for other changes. |
+| `edit` | `diagram`, `edits`, `base_hash` | Changes the stored diagram by edits, applied in order. Either all edits are written or none is. The result's `changed` has one `{type, id, action}` entry for each figure, layer, or connection, with `type` `figure`, `layer`, or `connection` and `action` `added`, `changed`, or `removed`. A `set_diagram` edit adds a `{type: "diagram", id: <diagram name>, action: "changed"}` entry. |
+| `set` | `document`, `base_hash` | Adds a diagram from an `msm-diagram/1` document, or replaces the diagram of that name. The document carries the name, so `diagram` is refused. A figure without a position is placed by the `layout` action. The document may carry `pageSettings`, `description`, `showIndexes`, `showForeignKeys`, and `showSectionNames`, which are stored as given; wrong `pageSettings` are refused. Use it to replace a whole document; use `edit` for other changes. |
 | `rename` | `diagram`, `new_name` | Renames a diagram. A name that another diagram has, compared case-insensitively, is refused. |
 | `remove` | `diagram` | Removes a diagram. |
 
@@ -217,13 +217,13 @@ The `referenced` argument of `create` and `layout` names the tables, views, and 
 
 The `edit` action names figures by the object that they show: a table, view, or sequence figure by its table, view, or sequence name (`schema.name` for an object of a referenced schema), and a REST object figure by its `restObject` path. A note, image, or group figure goes by its name. Any figure can also be named by its `id`. A name that more than one figure has is refused, naming their ids. Layers go by name or id.
 
-Coordinates are page coordinates, where `left` grows to the right and `top` grows downwards, also for figures on a layer. The page grows to fit what moved or was added, and a layer that figures are put on grows to cover them. Neither ever shrinks. Adding schema objects to a diagram is done with the `layout` action.
+Coordinates are page coordinates, where `left` grows to the right and `top` grows downwards, also for figures on a layer. The page grows to fit what moved or was added, a whole page at a time, so a diagram's `width` and `height` are always whole pages. A layer that figures are put on grows to cover them. Neither ever shrinks. Adding schema objects to a diagram is done with the `layout` action.
 
 | Op | Members | Description |
 | --- | --- | --- |
 | `move_figures` | `figures`, and `dx` and `dy`, or `left` and `top` | Moves figures by a distance, or to a place. Moved to a place, the figures keep their arrangement, and its top left corner goes there. |
 | `resize_figure` | `figure`, `width`, `height` | Sets a figure's size; `width` or `height` can be left out. |
-| `set_figure` | `figure`, and any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`, `name`, `text` | Changes a figure's settings. `name` is for a note, image, or group figure, and `text` for a note. |
+| `set_figure` | `figure`, and any of `color`, `upright`, `depth`, `expanded`, `columnsExpanded`, `indicesExpanded`, `foreignKeysExpanded`, `triggersExpanded`, `name`, `text` | Changes a figure's settings. `name` is for a note, image, or group figure, and `text` for a note. A changed `expanded` or `*Expanded` flag sizes the figure's height again, unless the figure has `manualSizing`. |
 | `remove_figures` | `figures` | Removes figures and their connections. The objects stay in the schema. |
 | `add_note` | `text`, `left`, `top`, and optionally `width`, `height`, `color` | Adds a note. |
 | `add_layer` | `name`, and optionally `color`, `figures`, `left`, `top`, `width`, `height` | Adds a layer. Give the rectangle with all four of `left`, `top`, `width`, and `height`, or give `figures` alone, and the layer is their bounding box plus a margin. With neither, the op is refused. |
@@ -232,11 +232,35 @@ Coordinates are page coordinates, where `left` grows to the right and `top` grow
 | `remove_layer` | `layer` | Removes a layer. Its figures stay where they are on the page. |
 | `put_on_layer` | `figures`, `layer` | Puts figures on a layer, or with `layer` set to `null`, takes them off any layer. They stay where they are on the page. |
 | `set_connection` | `table`, `foreignKey`, and any of `visible`, `caption`, `middleSegmentOffset`, `drawSplit` | Changes the connection of a foreign key, named by the table that owns it (`schema.table` for a table of a referenced schema). The diagram must have that connection; the `layout` action adds missing ones. |
+| `set_diagram` | any of `showIndexes`, `showForeignKeys`, `showSectionNames`, `description`, `pageSettings`, `pages` | Changes the diagram's options and pages. See [Diagram Pages and Options](#diagram-pages-and-options). |
 
 ```json
 [{"op": "move_figures", "figures": ["orders"], "dx": -300, "dy": 0},
  {"op": "add_layer", "name": "Sales", "figures": ["orders", "customers"]}]
 ```
+
+### Diagram Pages and Options
+
+The `set_diagram` edit and the `setup` argument of the `create` action take the same members, all optional:
+
+| Member | Description |
+| --- | --- |
+| `showIndexes`, `showForeignKeys` | Whether table cards have an Indexes or a Foreign Keys section at all. Default: `false`. |
+| `showSectionNames` | Whether table and view cards head their sections. Default: `true`. Without headings, a closed section is left out. |
+| `description` | The diagram's description. `""` removes it. |
+| `pageSettings` | An object with `paper` (`A3`, `A4`, `A5`, `Letter`, `Legal`, or `Tabloid`), `orientation` (`portrait` or `landscape`), `marginLeft`, `marginTop`, `marginRight`, and `marginBottom` in mm, and `scale` in diagram units per mm. Members left out take MySQL Workbench's defaults: A4 portrait, margins 6.35, 6.35, 6.35, and 14.46, and scale 5. Changing the settings keeps the number of pages. |
+| `pages` | `{horizontal, vertical}`, the number of pages, as whole numbers of at least 1. Refused where the figures would not fit; the error names the smallest count that fits. |
+
+A changed `showIndexes`, `showForeignKeys`, or `showSectionNames` sizes every figure's height again, except figures with `manualSizing`. A diagram's `width` and `height` are whole pages. Without `setup`, a new diagram has 1 × 1 A4 portrait pages, more where the figures need them.
+
+To make a diagram for printing on several pages, pass this `setup` to `create`, or send the same members in a `set_diagram` edit later:
+
+```json
+{"pageSettings": {"paper": "A3", "orientation": "landscape"},
+ "pages": {"horizontal": 2, "vertical": 1}}
+```
+
+A MySQL Workbench import (`msm.import_workbench_model`) writes `showIndexes` set to `true` and the model's page settings. A paper size that msm doesn't know gives a warning, and those diagrams get A4 portrait pages.
 
 ## msm.prepare_release
 
