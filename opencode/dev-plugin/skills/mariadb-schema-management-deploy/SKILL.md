@@ -1,6 +1,6 @@
 ---
 name: mariadb-schema-management-deploy
-description: "Deploy a MariaDB Schema Management (MSM) schema version onto a live server with msm.deploy_schema — running the generated deployment script over an open db.connect connection to create the schema fresh or upgrade any prior released version to the target, optionally taking a backup first, with the ALTER TABLE statements of an upgrade run online within the project's onlineAlter limits. Use when installing or upgrading an MSM-managed schema on a MariaDB server, applying a schema deployment/migration, tuning online ALTER TABLE for a deployment, or checking which versions are deployable. Read mariadb-schema-management first for the section model."
+description: "Deploy a MariaDB Schema Management (MSM) schema version onto a live server with msm.deploy_schema — running the generated deployment script over an open db.connect connection to create the schema fresh or upgrade any prior released version to the target, optionally taking a backup first, with the ALTER TABLE statements of an upgrade run online within the project's onlineAlter limits, and refusing an upgrade when the server's schema drifted from its deployed release (check_drift). Use when installing or upgrading an MSM-managed schema on a MariaDB server, applying a schema deployment/migration, tuning online ALTER TABLE for a deployment, or checking which versions are deployable, or checking a server for drift before an upgrade. Read mariadb-schema-management first for the section model."
 ---
 
 # MSM — Deploying a Schema Version
@@ -43,6 +43,7 @@ names the versions.
        backup_directory="...", # optional; where the backup is written
        online_alter={...},     # optional; this deployment's online ALTER limits
        check_references=True,  # optional; see "Referenced schemas"
+       check_drift=True,       # optional; see "Drift check"
    )
 ```
 
@@ -104,6 +105,44 @@ again.
   unless the user wants the deployment to run without the other schemas.
 - It needs a MariaDB Shell newer than 26.12.1.
 
+## Drift check
+
+`msm.deploy_schema(..., check_drift=True)` checks an upgrade before any
+script runs:
+
+- the schema on the server is still what its release deployed (nobody changed
+  it by hand since);
+- that release's version file wasn't changed after the deployment.
+
+A schema deployed by an older msm has no record of what was deployed, so it
+is compared with the release file instead (`against: release`). A first
+deployment, or one already on the target version, is not checked and its
+answer has no `driftCheck`. The check needs `mariadb-lsp`.
+
+- **Drift:** the deployment fails and nothing has run. The message names the
+  objects that differ and the `msm.compare_schema` call that lists them
+  (`expected` is `deployed` or a version, `actual` is `live` or a version); a
+  changed version file is reported as "The release file of x.y.z was changed
+  after it was deployed". Run that call and show the user what drifted. Then ask whether to
+  bring the server back to its release, change the project to match, or deploy
+  without the check. **Never retry without `check_drift` on your own.**
+- **Could not run** (no `mariadb-lsp`, the version file missing, an
+  `msm_metadata` VIEW the account can't read): the deployment also fails. Tell the user why; don't drop the check unasked.
+- **Clean:** the answer has `driftCheck: {status: "clean", version, against:
+  "deployed" | "release"}` and a "Drift check:" sentence in `result`; report
+  them. `uncertain`, when present, counts texts the server keeps in its own
+  form (view `SELECT`s, `CHECK` and generated-column expressions) where msm
+  can't tell a rewrite from a change. Mention it; it is not drift.
+- Left out, the project's `checkDrift` setting decides (false where unset;
+  `msm.get_project_information` shows it). An agent can't change that
+  setting: pass `check_drift` on each deployment instead. Suggest that a team
+  turns it on in the MariaDB extension (Edit MSM Project, Project, Check for
+  Drift Before an Upgrade; an older extension lacks it).
+  `check_drift=False` turns the check off for one deployment.
+- Pass `check_drift=True` for upgrades of shared servers (staging,
+  production).
+- It needs a MariaDB Shell newer than 26.12.1.
+
 ## Online ALTER TABLE
 
 For an upgrade, `msm.deploy_schema` runs the update steps itself and each
@@ -147,6 +186,8 @@ install is unaffected.
 - A schema the project refers to is never created by the deployment: deploy
   with `check_references=True` so a missing one is found before anything
   runs (see "Referenced schemas").
+- Upgrade shared servers (staging, production) with `check_drift=True`, and
+  stop and ask the user when it finds drift (see "Drift check").
 - Re-running the same version is safe (idempotent objects re-create cleanly; the
   create/upgrade dispatcher is version-guarded).
 

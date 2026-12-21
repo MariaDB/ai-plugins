@@ -68,8 +68,8 @@ deploy vX (create fresh OR upgrade)        →  mariadb-schema-management-deploy
 `yearOfCreation`, `yearOfLastUpdate`, `tracksUpdates`), `license` (`BSD`,
 `GPL-2.0`, `MIT`, `None` or `CUSTOM` with a `customLicense` text),
 `onlineAlter` (see `-deploy`), `maxInlineSectionSize`, `substitutions`,
-`schemaDependencies` (see "Referenced schemas" below) and `checkReferences`
-(see `-deploy`). Read them with
+`schemaDependencies` (see "Referenced schemas" below), `checkReferences`
+and `checkDrift` (see `-deploy`). Read them with
 `msm.get_project_information`. They are
 changed in the MariaDB extension (its `msm.set_project_settings` tool is not
 served to agents), which also updates the notices and license blocks of the

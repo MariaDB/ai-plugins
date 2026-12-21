@@ -8,6 +8,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
+  `check_drift`: before an upgrade it checks that the server's schema and its
+  release's version file are unchanged since the deployment. On drift the
+  agent shows the user what changed and asks how to go on, and never retries
+  without the check by itself. Recommended for shared servers; the project
+  setting `checkDrift` sets the default. Needs a MariaDB Shell newer than
+  26.12.1.
+
 - `mariadb-rest-service-create` has a new "What LLMs Often Miss" section: a
   column that holds the owning user's id (`user_id`, `owner_id`,
   `created_by`, ...) gets `@ROWOWNERSHIP` and the view `AUTHENTICATION

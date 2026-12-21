@@ -301,10 +301,13 @@ Deploys a schema version to a server. If the schema exists, it is upgraded to th
 | `backup_directory` | Where to write the backup. |
 | `online_alter` | Optional. The online `ALTER TABLE` limits for this deployment, which take precedence over the project's `onlineAlter` setting. The keys are `enabled`, `maxRebuildBytes`, `galeraMaxBytes`, `nboLock`, `maxLockedBytes`, `lockWait`, `maxRetries`, and `tables`. |
 | `check_references` | Optional. Whether to check, before any script runs, that the server has the tables, views, and columns of other schemas that the version's foreign keys and views name. A deployment that lacks one is refused, naming what is missing and, for a linked project, the project to deploy first. Default: the project's `checkReferences` setting, or `False` if it isn't set. |
+| `check_drift` | Optional. For an upgrade, whether to check, before any script runs, that the schema on the server is still what its release deployed and that the release's version file has not changed since. A schema deployed by an older version of MSM is compared with the release file instead. Drift fails the deployment before anything runs, naming the objects and the `msm.compare_schema` call that lists the differences. So does a check that can't run, for example without `mariadb-lsp` or when the account can't read the `msm_metadata` view. A first deployment, or one already on the version, isn't checked. Default: the project's `checkDrift` setting, or `False` if it isn't set. Requires a MariaDB Shell release later than 26.12.1. |
 
 An upgrade runs each `ALTER TABLE` in the least disruptive way that the server accepts: `INSTANT`, then `NOCOPY`, `INPLACE`, and `COPY` with `LOCK=NONE`, and then with a lock.
 
 The deployment scripts run with foreign key checks off, so without `check_references`, a deployment succeeds on a server that lacks a referenced schema's tables.
+
+A deployment with a clean drift check returns `driftCheck` with `status` `clean`, the `version`, and `against`, which is `deployed` or `release`. `uncertain`, when present, counts the texts that the server keeps in its own form, such as view `SELECT` statements and `CHECK` and generated-column expressions, where MSM can't tell a rewrite from a change. Use `check_drift` for upgrades of shared servers, such as staging and production. An agent can't change the `checkDrift` setting. In the MariaDB VS Code extension, it is **Check for Drift Before an Upgrade** on the Project tab of Edit MSM Project.
 
 ## msm.list_live_schema_objects
 
