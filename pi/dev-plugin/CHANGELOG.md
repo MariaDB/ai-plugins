@@ -9,6 +9,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
+  `verify` (on by default): after a deployment msm compares the server's
+  schema with the release, and a verified deployment leaves a fingerprint row
+  in `msm_metadata` that the next drift check reads first. When it matches,
+  the check needs no comparison and no `mariadb-lsp` (`driftCheck.method`
+  `fingerprint`). The skills now describe `msm_metadata` as more than a
+  diagrams VIEW.
+
+- `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
   `check_drift`: before an upgrade it checks that the server's schema and its
   release's version file are unchanged since the deployment. On drift the
   agent shows the user what changed and asks how to go on, and never retries

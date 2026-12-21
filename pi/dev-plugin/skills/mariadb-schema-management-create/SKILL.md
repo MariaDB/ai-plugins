@@ -116,7 +116,7 @@ on. They name what was left out and may need porting by hand:
   `CREATE` msm can place;
 - diagram figures that show nothing of the imported schema;
 - an image larger than 512 KB, or past 4 MB of pictures in one diagram: it is
-  left out, as pictures are embedded in the diagrams VIEW that gets deployed;
+  left out, as pictures are embedded in the `msm_metadata` VIEW that gets deployed;
 - each attached script: read it with the user and port what it does (seed
   data, grants, helper routines) into the right section, or drop it.
 

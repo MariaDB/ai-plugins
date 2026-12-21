@@ -152,7 +152,7 @@ refuses it for two errors:
 | 130 | Helper routines used during creation — names must start `msm_` |
 | **140** | **Non-idempotent: `CREATE TABLE`, `CREATE SEQUENCE` + base-data `INSERT`s** |
 | **150** | **Idempotent: VIEWs / PROCEDUREs / FUNCTIONs / TRIGGERs / EVENTs** — run in full on every deployment |
-| 160 | Schema diagrams: the `msm_metadata` VIEW — **written by msm, never by hand** (see below) |
+| 160 | Schema diagrams and metadata: the `msm_metadata` VIEW — **written by msm, never by hand** (see below) |
 | 170 | Authorization: `CREATE ROLE IF NOT EXISTS` / `GRANT` — run in full on every deployment |
 | 180 | Optional MariaDB REST Service endpoints (`CREATE OR REPLACE REST ...`) — run in full on every deployment; updates endpoints in place and keeps their ids, but never removes one (that is the update script's 280). Write it with `CREATE REST ...` and `DROP REST ...` statements sent to `msm.set_schema_statements` (see `-develop`) |
 | 190 | Removal of the `msm_` helpers |
@@ -206,7 +206,9 @@ routine DROPs such scripts keep in 290).
 `format`, `document`) holds one row `schema_definition` (format `msm-schema/1`):
 a snapshot of the schema objects the CREATE statements define, as the MariaDB SQL
 language server (`mariadb-lsp`) outlines them; and one row per EER diagram
-(format `msm-diagram/1`: layers, figures, connections). **The CREATE statements
+(format `msm-diagram/1`: layers, figures, connections). On a server, a
+verified deployment adds a `deployment` row (format `msm-deployment/1`), the
+fingerprint the drift check reads (see `-deploy`). **The CREATE statements
 are the source of truth** — never edit section 160.
 `msm.set_schema_statements` makes the snapshot
 again (first, too, when the script was edited by hand), and so does

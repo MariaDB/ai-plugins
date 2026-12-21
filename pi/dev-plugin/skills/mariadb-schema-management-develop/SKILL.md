@@ -434,7 +434,7 @@ SOURCE './sections/150-30_triggers.sql'[ln4:];
 
 Keep a section inline while its body is small; once it grows past the project's
 `maxInlineSectionSize` (default 16 KB, optional key in `msm.project.json`) move
-it into breakout files. msm does this itself for section 160 (the diagrams VIEW
+it into breakout files. msm does this itself for section 160 (the `msm_metadata` VIEW
 nearly always exceeds it), and the live-schema import for every large section.
 
 To break a section out, write each breakout file (copyright header, then the
@@ -462,7 +462,7 @@ exist yet fails:
 | `150-20_views.sql` | `CREATE OR REPLACE VIEW` |
 | `150-30_triggers.sql` | triggers |
 | `150-40_events.sql` | events |
-| `160_schema_diagrams.sql` | the diagrams VIEW — written by msm |
+| `160_schema_diagrams.sql` | the `msm_metadata` VIEW — written by msm |
 | `170_roles.sql` | roles and grants |
 
 ### Rules
