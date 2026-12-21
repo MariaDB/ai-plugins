@@ -24,6 +24,8 @@ create project + author initial schema   →  mariadb-schema-management-create
         │
         ▼
 develop the next version in _next.sql     →  mariadb-schema-management-develop
+  ├─ schema diagrams                       →  mariadb-schema-management-diagrams
+  └─ other schemas' tables, FKs into them  →  mariadb-schema-management-referenced-schemas
         │
         ▼
 prepare release vX  +  FILL update script  →  mariadb-schema-management-release
@@ -98,10 +100,10 @@ those schemas. An entry has one of two forms:
 
 msm reads a referenced schema again by itself when its file or its linked
 project changed. Referenced schemas need a MariaDB Shell newer than 26.12.1.
-How to import a reference, change it, check it against the server, add
-foreign keys into it and show it on a diagram is in
-`mariadb-schema-management-develop`, "Other schemas' objects"; the check for
-them before a deployment is in `mariadb-schema-management-deploy`.
+How to import a reference, change it, check it against the server and add
+foreign keys into it is in `mariadb-schema-management-referenced-schemas`;
+showing its tables on a diagram in `mariadb-schema-management-diagrams`; the
+check for them before a deployment in `mariadb-schema-management-deploy`.
 
 Versions use **semantic versioning** (`major.minor.patch`). The development file
 carries the `_next` suffix (no version in the name); the version is stored in the
@@ -211,7 +213,7 @@ again (first, too, when the script was edited by hand), and so does
 `msm.prepare_release`, which **fails without `mariadb-lsp`, or when a
 statement of the development script cannot be parsed** (the snapshot would
 miss its objects). The diagrams are made and changed with the diagram tools
-(see `-develop`), which make the snapshot again first where the script changed. Once
+(see `mariadb-schema-management-diagrams`), which make the snapshot again first where the script changed. Once
 the VIEW is larger than the project's `maxInlineSectionSize` (default 16 KB, in
 `msm.project.json`) msm keeps it in `development/sections/160_schema_diagrams.sql`,
 included with SOURCE. (Servers deployed by an older msm have it as
@@ -297,7 +299,8 @@ A request that begins with a line like `[MSM diagram "Orders" of
 /path/shop.msm.project; selected: orders, customers]` comes from the MariaDB
 VS Code extension: it names the project, the diagram and the figures the user
 means by "this". Changing such a diagram ("move orders to the left", "put
-these on a layer Sales", "make customers.email VARCHAR(320)") is covered in
+these on a layer Sales") is covered in `mariadb-schema-management-diagrams`;
+changing the schema that way ("make customers.email VARCHAR(320)") in
 `mariadb-schema-management-develop`.
 
 ## Handing the project back: the review link
@@ -363,7 +366,9 @@ Do not change an existing table's primary-key strategy unless requested.
 ## See Also
 
 - `mariadb-schema-management-create` — scaffold or import the project (from a server or a Workbench model) and author the initial schema.
-- `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. referenced schemas and SOURCE breakout files.
+- `mariadb-schema-management-develop` — evolve `_next.sql` for the next version, incl. REST endpoints and SOURCE breakout files.
+- `mariadb-schema-management-diagrams` — create, lay out and edit the schema diagrams; requests from a diagram open in the MariaDB extension.
+- `mariadb-schema-management-referenced-schemas` — other schemas' tables the project's foreign keys and diagrams need.
 - `mariadb-schema-management-release` — prepare a release, fill the update script, generate the deployment script.
 - `mariadb-schema-management-deploy` — create or upgrade a schema on a live server.
 - `mariadb-schema-management-extension` — run, write, test and publish MSM extensions (shell plugins that generate SQL into a project).

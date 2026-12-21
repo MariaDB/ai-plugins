@@ -547,8 +547,20 @@
           "baseline_version": "11.8 LTS"
         },
         {
+          "name": "mariadb-schema-management-diagrams",
+          "path": "mariadb-schema-management-diagrams/SKILL.md",
+          "status": "local",
+          "baseline_version": "11.8 LTS"
+        },
+        {
           "name": "mariadb-schema-management-extension",
           "path": "mariadb-schema-management-extension/SKILL.md",
+          "status": "local",
+          "baseline_version": "11.8 LTS"
+        },
+        {
+          "name": "mariadb-schema-management-referenced-schemas",
+          "path": "mariadb-schema-management-referenced-schemas/SKILL.md",
           "status": "local",
           "baseline_version": "11.8 LTS"
         },

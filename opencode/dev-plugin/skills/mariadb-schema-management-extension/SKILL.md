@@ -270,5 +270,7 @@ def test_history_tables(tmp_path):
 - `mariadb-schema-management` — the section model and the `msm.*` tools.
 - `mariadb-schema-management-develop` — changing objects by hand with
   `msm.set_schema_statements`.
+- `mariadb-schema-management-diagrams` — the diagrams and figures an extension
+  with the `diagram` target works on.
 - `create-shell-plugin` (contributor plugin) — the shell plugin structure and
   the docstring grammar in full.

@@ -237,12 +237,14 @@ foreign key drawn, and the views, sequences and the routine and event groups
 below them. If objects were left out or added afterwards, add them with
 `msm.edit_schema_diagram(action="layout", diagram=, tables=, views=,
 sequences=, routines=, events=)`, which lays out the new figures. Call it with `keep_placed=False` to
-lay the whole diagram out again.
+lay the whole diagram out again. Moving figures, layers, notes and page
+settings later are in `mariadb-schema-management-diagrams`.
 
 - A project imported from a server has no diagram: create one as above.
 - Tables of another schema that the project's foreign keys point at are not
   the project's own: they are shown only when named in `referenced=` (see
-  "Other schemas' objects" in `mariadb-schema-management-develop`).
+  `mariadb-schema-management-diagrams`, and for the reference itself
+  `mariadb-schema-management-referenced-schemas`).
 - A project imported from a Workbench model has the model's diagrams. Read
   them with `msm.get_schema_diagrams()` and don't create another; a model
   without diagrams gets one as above.
@@ -274,5 +276,7 @@ End the answer, after the summary of what you built, with the review link of
 
 - `mariadb-schema-management` — lifecycle overview and full section model.
 - `mariadb-schema-management-develop` — evolving the schema and SOURCE breakout files.
+- `mariadb-schema-management-diagrams` — changing the diagram afterwards.
+- `mariadb-schema-management-referenced-schemas` — foreign keys into other schemas.
 - `mariadb-schema-management-release` — preparing the first release.
 - `mariadb-create-table`, `mariadb-create-view`, `mariadb-create-procedure`, `mariadb-create-function`, `mariadb-grant` — the underlying DDL.

@@ -81,7 +81,7 @@ the server. To see what a server has, query the view through the connection:
 ## Referenced schemas
 
 A project may have foreign keys and views that name tables of other schemas
-(`schemaDependencies`, see `mariadb-schema-management`). The deployment never
+(`schemaDependencies`, see `mariadb-schema-management-referenced-schemas`). The deployment never
 creates those schemas, and the scripts run with foreign key checks off, so
 without a check a missing referenced table is only found later.
 
@@ -155,3 +155,4 @@ install is unaffected.
 - `mariadb-schema-management` — lifecycle overview and full section model.
 - `mariadb-schema-management-release` — generating the deployment script this step runs.
 - `mariadb-schema-management-develop` — the development script releases are cut from.
+- `mariadb-schema-management-referenced-schemas` — the other schemas `check_references` looks for, and keeping them in step with the server.

@@ -14,6 +14,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
   REQUIRED`, even when nobody asked. It lists the usual mistakes (a plain
   field, filtering on the client, an `INT` or `CHAR(36)` owner column, two
   ownership fields) and shows an example.
+- `mariadb-schema-management-develop` is split in three, as at 841 lines it
+  was close to the 50 KB a harness reads of a skill at once. Two new skills
+  take its larger parts, word for word: `mariadb-schema-management-diagrams`
+  (creating, laying out and editing schema diagrams, and requests from a
+  diagram open in the MariaDB extension) and
+  `mariadb-schema-management-referenced-schemas` (other schemas' tables, and
+  foreign keys into them). `develop` keeps the schema changes, REST endpoints
+  and SOURCE breakout files, and the MSM skills link to the new ones where a
+  task needs them. Brings the plugin to 88 skills.
 
 ## [26.12.1] - 2026-12-11
 
