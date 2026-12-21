@@ -150,7 +150,7 @@ refuses it for two errors:
 | 130 | Helper routines used during creation — names must start `msm_` |
 | **140** | **Non-idempotent: `CREATE TABLE`, `CREATE SEQUENCE` + base-data `INSERT`s** |
 | **150** | **Idempotent: VIEWs / PROCEDUREs / FUNCTIONs / TRIGGERs / EVENTs** — run in full on every deployment |
-| 160 | Schema diagrams: the `msm_schema_diagrams` VIEW — **written by msm, never by hand** (see below) |
+| 160 | Schema diagrams: the `msm_metadata` VIEW — **written by msm, never by hand** (see below) |
 | 170 | Authorization: `CREATE ROLE IF NOT EXISTS` / `GRANT` — run in full on every deployment |
 | 180 | Optional MariaDB REST Service endpoints (`CREATE OR REPLACE REST ...`) — run in full on every deployment; updates endpoints in place and keeps their ids, but never removes one (that is the update script's 280). Write it with `CREATE REST ...` and `DROP REST ...` statements sent to `msm.set_schema_statements` (see `-develop`) |
 | 190 | Removal of the `msm_` helpers |
@@ -200,7 +200,7 @@ routine DROPs such scripts keep in 290).
   on an upgrade it runs before 170 creates a new role, and the deployment fails
   (error 1133, because the scripts set `NO_AUTO_CREATE_USER`).
 
-**Schema diagrams (section 160).** The `msm_schema_diagrams` VIEW (`name`,
+**Schema diagrams (section 160).** The `msm_metadata` VIEW (`name`,
 `format`, `document`) holds one row `schema_definition` (format `msm-schema/1`):
 a snapshot of the schema objects the CREATE statements define, as the MariaDB SQL
 language server (`mariadb-lsp`) outlines them; and one row per EER diagram
@@ -214,7 +214,8 @@ miss its objects). The diagrams are made and changed with the diagram tools
 (see `-develop`), which make the snapshot again first where the script changed. Once
 the VIEW is larger than the project's `maxInlineSectionSize` (default 16 KB, in
 `msm.project.json`) msm keeps it in `development/sections/160_schema_diagrams.sql`,
-included with SOURCE.
+included with SOURCE. (Servers deployed by an older msm have it as
+`msm_schema_diagrams`; msm reads both.)
 
 **Delimiter/placement rule** (why the split exists): in the generated deployment
 script, sections **140, 240, 170, 270** become the *body of a stored procedure*

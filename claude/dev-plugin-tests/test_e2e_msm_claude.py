@@ -229,7 +229,7 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
-# A diagram row of the `msm_schema_diagrams` VIEW (section 160, inline in the
+# A diagram row of the `msm_metadata` VIEW (section 160, inline in the
 # development script or in development/sections/160_schema_diagrams.sql):
 #   SELECT '<name>', 'msm-diagram/1',
 #   '<the JSON document, as a SQL string literal>'
