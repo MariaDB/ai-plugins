@@ -26,6 +26,45 @@ told otherwise. Comment each REST object you create to describe its purpose.
 > server as this skill shows. See "REST endpoints in an MSM project" in
 > `mariadb-schema-management-develop`.
 
+## What LLMs Often Miss
+
+**Rule: whenever a table or view you expose has a column that holds the id of
+the user who owns the row (`user_id`, `owner_id`, `created_by`, `author_id`, …),
+annotate that field `@ROWOWNERSHIP` and set `AUTHENTICATION REQUIRED`.** Do this
+even when the user did not ask for it. Without the annotation, the endpoint is
+shared by every user who can log in.
+
+| If the agent writes / assumes… | …do this instead |
+| --- | --- |
+| Maps the owner column as a plain field: `userId: user_id` | `userId: user_id @ROWOWNERSHIP`. Without it, every authenticated user can read, update and delete every other user's rows, and can insert rows in someone else's name |
+| "The client filters by user id (`?q={"userId": …}`), so users only see their own rows" | A client can drop or change its own filter. With `@ROWOWNERSHIP`, the REST Daemon itself adds `WHERE <owner column> = <logged-in user>` to every read, update and delete, and no request can override that |
+| Expects the client to send the owner id on insert, or validates it | The REST Daemon writes the logged-in user's id into the owner column itself and ignores any value the client sends for that field. Don't add triggers or procedures that set it |
+| Keeps `AUTHENTICATION NOT REQUIRED` on a view with an owner column | Row ownership needs a logged-in user: an anonymous request gets `401 Unauthorized`. Use `AUTHENTICATION REQUIRED` |
+| Types the owner column `INT`, `VARCHAR(36)` or `CHAR(36)`, or points it at the application's own `users` table | The value is the REST user's id (`mariadb_rest_service.mrs_user.id`, a UUID), which the REST Daemon writes as 16 raw bytes. Make the column `UUID` (or `BINARY(16)`). If the existing `user_id` refers to the application's own users, add a separate `UUID` owner column for `@ROWOWNERSHIP` |
+| Puts `@ROWOWNERSHIP` on two fields of one view | A REST view has a single ownership column, and only the last annotated field counts. Choose the one column that says who owns the row |
+
+```sql
+-- The owner column holds the REST user's id
+CREATE TABLE notes.note (
+    id      INT PRIMARY KEY AUTO_INCREMENT,
+    user_id UUID NOT NULL,
+    title   VARCHAR(200) NOT NULL,
+    body    TEXT,
+    INDEX (user_id)
+);
+
+CREATE OR REPLACE REST VIEW /note
+ON SERVICE /myService SCHEMA /notes
+AS `notes`.`note` @INSERT @UPDATE @DELETE {
+    id: id @KEY @SORTABLE,
+    userId: user_id @ROWOWNERSHIP,
+    title: title,
+    body: body
+}
+AUTHENTICATION REQUIRED
+COMMENT "Each user's own notes";
+```
+
 ## The four steps
 
 REST-enabling a schema always follows the same order. Each step has its own
@@ -255,8 +294,10 @@ AUTHENTICATION REQUIRED;
   composite PK yields a comma-joined id, e.g. `GET .../myTable/1,2`.
 - `@NOCHECK` — exclude the field from the ETag concurrency checksum.
 - `@NOFILTERING` — the field cannot be used in filters.
-- `@ROWOWNERSHIP` — marks the row-ownership column for user-owned data (see
-  `mariadb-rest-service-authorization`).
+- `@ROWOWNERSHIP` — marks the row-ownership column for user-owned data. Every
+  read, update and delete is limited to the logged-in user's rows, and inserts
+  write that user's id. Required on every owner/user id column (see "What LLMs
+  Often Miss" above and `mariadb-rest-service-authorization`).
 - `@UNNEST` — merge a referenced 1-to-1 / N-to-1 table's fields into this level
   instead of nesting them (see below).
 - `@DATATYPE("...")` — override the mapped data type.

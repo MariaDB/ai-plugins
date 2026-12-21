@@ -4,6 +4,17 @@ All notable changes to the MariaDB Codex plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `mariadb-rest-service-create` has a new "What LLMs Often Miss" section: a
+  column that holds the owning user's id (`user_id`, `owner_id`,
+  `created_by`, ...) gets `@ROWOWNERSHIP` and the view `AUTHENTICATION
+  REQUIRED`, even when nobody asked. It lists the usual mistakes (a plain
+  field, filtering on the client, an `INT` or `CHAR(36)` owner column, two
+  ownership fields) and shows an example.
+
 ## [26.12.1] - 2026-12-11
 
 ### Changed
