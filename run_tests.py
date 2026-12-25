@@ -95,10 +95,17 @@ def _resolve_shell(explicit: str | None) -> str:
         or os.environ.get("MARIADB_SHELL")
         or shutil.which("mariadb-shell.exe" if os.name == "nt" else "mariadb-shell")
     )
-    assert shell is not None, (
-        "Could not find the mariadb-shell binary. Set MARIADB_SHELL or pass --shell."
-    )
-    return str(Path(shell).resolve())
+    if shell is None:
+        raise ValueError(
+            "Could not find mariadb-shell on PATH. Set MARIADB_SHELL or pass --shell."
+        )
+    path = Path(shell).expanduser()
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise ValueError(
+            f"Invalid mariadb-shell path: {shell!r}. Pass an executable file with --shell "
+            "or set MARIADB_SHELL."
+        )
+    return str(path.resolve())
 
 
 def _build_env(shell: str, userhome: str | None) -> dict[str, str]:
@@ -260,7 +267,10 @@ def main() -> int:
         return 2
 
     selected = {name: available[name] for name in (args.suites or available)}
-    shell = _resolve_shell(args.shell)
+    try:
+        shell = _resolve_shell(args.shell)
+    except ValueError as exc:
+        parser.error(str(exc))
     env = _build_env(shell, args.userhome)
     REPORT_DIR.mkdir(exist_ok=True)
 
