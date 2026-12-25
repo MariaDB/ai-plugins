@@ -304,7 +304,11 @@ def main() -> int:
     print("=" * 72)
 
     failures = [rc for rc in results.values() if rc not in (0, EXIT_NO_TESTS_COLLECTED)]
-    return failures[0] if failures else 0
+    if failures:
+        return failures[0]
+    if all(rc == EXIT_NO_TESTS_COLLECTED for rc in results.values()):
+        return EXIT_NO_TESTS_COLLECTED
+    return 0
 
 
 if __name__ == "__main__":
