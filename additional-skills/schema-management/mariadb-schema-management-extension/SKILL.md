@@ -28,8 +28,8 @@ them as models:
 - `msmCoreExt.colorFigures` colours the figures selected on a diagram: the
   model for the `diagram` target.
 
-Extensions need a MariaDB Shell whose `@plugin_function` takes `msm=` (a
-release after 26.12.1).
+Extensions need MariaDB Shell 26.12.2 or later, the first whose
+`@plugin_function` takes `msm=`.
 
 ## Running one
 
@@ -247,7 +247,7 @@ def test_history_tables(tmp_path):
 1. Put the plugin folder in a GitHub repository with a
    `mariadb-shell-plugins-manifest.json` (the shell's plugin manager format).
 2. Declare the first shell with `msm=` as `@plugin(shell_version_min=...)` on
-   the plugin object (a release after 26.12.1).
+   the plugin object (26.12.2 or later).
 3. Users install it with
    `plugins.repositories.add("github/<user>/<repo>")` and
    `plugins.install("<name>")`, then restart the shell (and the MCP server).

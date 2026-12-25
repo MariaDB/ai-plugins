@@ -304,7 +304,7 @@ Deploys a schema version to a server. If the schema exists, it is upgraded to th
 | `check_drift` | Optional. For an upgrade, whether to check, before any script runs, that the schema on the server is still what its release deployed and that the release's version file has not changed since. A schema deployed by an older version of MSM is compared with the release file instead. Drift fails the deployment before anything runs, naming the objects and the `msm.compare_schema` call that lists the differences. The check reads the deployment's fingerprint first and doesn't compare a side whose hashes still match; when both match, it doesn't need `mariadb-lsp`. A check that can't run also fails the deployment, for example without `mariadb-lsp` where a comparison is needed, or when the account can't read the `msm_metadata` view. A first deployment, or one already on the version, isn't checked. Default: the project's `checkDrift` setting, or `False` if it isn't set. |
 | `verify` | Whether to compare the schema on the server with the deployed release once the deployment succeeded. The result is reported in the message and in `verification`: `status` `verified`, `differs` with the `objects` that differ, or `failed` with the `reason`. The deployment stands whatever it finds. The comparison needs `mariadb-lsp`; without it, the deployment isn't verified and no fingerprint is written. A verified deployment writes a fingerprint, a `deployment` row in the schema's `msm_metadata` view, that the next drift check compares first. Default: `True`. |
 
-`check_references`, `check_drift`, and `verify` require a MariaDB Shell release later than 26.12.1.
+`check_references`, `check_drift`, and `verify` require MariaDB Shell 26.12.2 or later.
 
 An upgrade runs each `ALTER TABLE` in the least disruptive way that the server accepts: `INSTANT`, then `NOCOPY`, `INPLACE`, and `COPY` with `LOCK=NONE`, and then with a lock.
 
@@ -351,7 +351,7 @@ The schema `sakila` is kept in the linked project `/path/sakila.msm.project`; ch
 An agent can't link a project or change the `checkReferences` setting, because `msm.set_project_settings` serves the MariaDB VS Code extension only. These settings are on the Referenced Schemas tab of Edit MSM Project in the extension.
 
 {% hint style="info" %}
-Referenced schemas require a MariaDB Shell release later than 26.12.1.
+Referenced schemas require MariaDB Shell 26.12.2 or later.
 {% endhint %}
 
 ## msm.import_schema_reference

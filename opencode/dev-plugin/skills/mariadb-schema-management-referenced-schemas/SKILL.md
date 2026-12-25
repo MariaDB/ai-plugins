@@ -21,7 +21,7 @@ show them, the project **refers** to that schema: `schemaDependencies` in
 `msm.get_project_information`). msm reads a referenced schema's objects and
 never creates them: its statements are in no release, update script or
 deployment. Never write another schema's `CREATE TABLE` into section 140.
-This needs a MariaDB Shell newer than 26.12.1.
+This needs MariaDB Shell 26.12.2 or later.
 
 An entry of `schemaDependencies` has one of two forms, and which one decides
 where a change is made:

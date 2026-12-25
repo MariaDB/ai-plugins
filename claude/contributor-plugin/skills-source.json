@@ -2,7 +2,7 @@
   "source_repo": "mariadb-corporation/mariadb-shell",
   "subdir": ".claude/skills",
   "ref": "main",
-  "commit": "92c0ef213f748c3b0222193db73773c21191b77e",
+  "commit": "b5fa14159079b91e6b97844306eaabefa13ce31b",
   "skills_synced": 3,
-  "synced_at": "2026-12-21"
+  "synced_at": "2026-12-25"
 }

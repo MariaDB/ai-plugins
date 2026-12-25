@@ -4,6 +4,34 @@ All notable changes to the MariaDB SQL Claude Code plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [26.12.2] - 2026-12-25
+
+### Changed
+
+- `MARIADB_SHELL_VERSION`, the *minimum* `mariadb-shell` the launcher accepts,
+  now defaults to `26.12.2`, the newest published `mariadb-shell` release. An
+  install already at or above that version is still used as-is; only a machine
+  below it fetches anything. The sandbox server packages (11.8.10, 12.3.4,
+  13.2.1) now come from that release.
+- `MARIADB_RESTD_VERSION`, the lowest MariaDB REST Daemon the MCP server
+  accepts when an agent sets one up without naming a version, now defaults to
+  `26.12.2`, the newest published rest-daemon release. Client errors such as
+  invalid values, duplicate keys and constraint violations are answered 4xx
+  rather than 500, row group security compares groups at the right level,
+  timed-out queries are killed in time (504), and its Windows x64 package is
+  Authenticode-signed.
+- Skills re-vendored from `mariadb-corporation/mariadb-docs` `agent-skills/`
+  at commit `b5fa141` (synced 2026-12-25). `mariadb-system-versioned-tables`
+  teaches importing an existing history or audit table
+  (`system_versioning_insert_history`), restoring a row to an earlier state,
+  and a faster "as of" lookup of one row by primary key (`ORDER BY row_end
+  LIMIT 1`), and corrects which statements write history rows.
+  This plugin's 47 skills are otherwise unchanged from upstream.
+- The CLI guard also denies the `mariadb-shell -- msm` calls that the MCP
+  tools `msm.import_schema_reference`, `msm.compare_schema`,
+  `msm.list_extensions` and `msm.run_extension` wrap, and names the tool.
+- Version bumped to 26.12.2 to stay in lockstep with the other plugins.
+
 ## [26.12.1] - 2026-12-11
 
 ### Changed

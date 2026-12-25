@@ -99,7 +99,7 @@ those schemas. An entry has one of two forms:
   MSM Project, the Referenced Schemas tab, which an older extension lacks).
 
 msm reads a referenced schema again by itself when its file or its linked
-project changed. Referenced schemas need a MariaDB Shell newer than 26.12.1.
+project changed. Referenced schemas need MariaDB Shell 26.12.2 or later.
 How to import a reference, change it, check it against the server and add
 foreign keys into it is in `mariadb-schema-management-referenced-schemas`;
 showing its tables on a diagram in `mariadb-schema-management-diagrams`; the

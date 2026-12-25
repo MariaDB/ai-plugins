@@ -29,8 +29,8 @@ platforms:
 
 sandbox:
   - version: 11.8.10
-    release: v26.12.1
+    release: v26.12.2
   - version: 12.3.4
-    release: v26.12.1
+    release: v26.12.2
   - version: 13.2.1
-    release: v26.12.1
+    release: v26.12.2

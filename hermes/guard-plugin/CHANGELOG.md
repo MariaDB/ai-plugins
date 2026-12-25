@@ -4,6 +4,17 @@ All notable changes to the MariaDB guard plugin for Hermes Agent are documented
 here. The format is based on [Keep a Changelog](https://keepachangelog.com/), and
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [26.12.2] - 2026-12-25
+
+### Changed
+
+- The CLI guard also denies the `mariadb-shell -- msm` calls that the MCP
+  tools `msm.import_schema_reference`, `msm.compare_schema`,
+  `msm.list_extensions` and `msm.run_extension` wrap, and names the tool.
+- Version bumped to 26.12.2 to stay in lockstep with the other plugins. This
+  plugin has neither skills nor an MCP server, so the skills re-vendor and the
+  `MARIADB_SHELL_VERSION` floor do not apply here.
+
 ## [26.12.1] - 2026-12-11
 
 ### Changed

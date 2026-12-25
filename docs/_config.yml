@@ -22,8 +22,8 @@ baseurl: ""
 repo: "https://github.com/mariadb/ai-plugins"
 install_org: "mariadb"          # the install-facing org (a tracking fork)
 mariadb_baseline: "11.8 LTS"
-shell_floor: "26.12.1"
-plugin_version: "26.12.1"     # set by scripts/set-plugin-version.sh
+shell_floor: "26.12.2"
+plugin_version: "26.12.2"     # set by scripts/set-plugin-version.sh
 tool_count: 59
 skill_count: 88
 

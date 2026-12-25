@@ -79,10 +79,10 @@
 
 set -euo pipefail
 
-VERSION="${MARIADB_SHELL_VERSION:-26.12.1}"
+VERSION="${MARIADB_SHELL_VERSION:-26.12.2}"
 # The MCP server reads this, not the launcher: the floor for the mariadb-restd it
 # installs, kept beside the shell's by scripts/set-mariadb-restd-version.sh.
-export MARIADB_RESTD_VERSION="${MARIADB_RESTD_VERSION:-26.12.1}"
+export MARIADB_RESTD_VERSION="${MARIADB_RESTD_VERSION:-26.12.2}"
 REPO="${MARIADB_SHELL_REPO:-mariadb-corporation/mariadb-shell}"
 BINDIR="${MARIADB_SHELL_BINDIR:-$HOME/.local/bin}"
 # install.sh's own default, so the lock sits beside the installs it guards.

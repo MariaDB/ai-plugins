@@ -447,7 +447,7 @@
       "path": "topical",
       "author": "mariadb-foundation",
       "vendored_from": "https://github.com/MariaDB/skills",
-      "vendored_ref": "5895ef8da1908d5b438d8ccb48653bcecedc090a",
+      "vendored_ref": "ce24a3cf36a403dcb5f8a121cfb3609fb6ec88d3",
       "vendored_license": "MIT",
       "skills": [
         {

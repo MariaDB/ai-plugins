@@ -51,8 +51,8 @@ names the versions.
 `msm.deploy_schema` runs the deployment script on that connection. It requires an
 open connection (that is why the tool is only available alongside the `db.*`
 group). With `backup=True`, an existing schema is dumped first so a failed
-upgrade can be restored. `check_references`, `check_drift` and `verify` need a
-MariaDB Shell newer than 26.12.1.
+upgrade can be restored. `check_references`, `check_drift` and `verify` need
+MariaDB Shell 26.12.2 or later.
 
 ## Create-or-upgrade semantics
 

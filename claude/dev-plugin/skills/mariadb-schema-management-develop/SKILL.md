@@ -352,7 +352,7 @@ and so do the `schema.` qualifiers of their foreign keys and views, and their
 diagram figures. A stored reference of the old name is not changed. A linking
 project that has releases has to move its keys in its next release. Tell the
 user this when they ask to rename such a schema, and to check the linking
-projects afterwards. This needs a MariaDB Shell newer than 26.12.1.
+projects afterwards. This needs MariaDB Shell 26.12.2 or later.
 
 Never edit `msm.project.json` or section 160 by
 hand, and don't run `mariadb-shell -- msm ...` from a shell instead: the

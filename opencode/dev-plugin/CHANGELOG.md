@@ -4,10 +4,49 @@ All notable changes to the MariaDB OpenCode plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [26.12.2] - 2026-12-25
 
 ### Changed
 
+- `MARIADB_SHELL_VERSION`, the *minimum* `mariadb-shell` the launcher accepts,
+  now defaults to `26.12.2`, the newest published `mariadb-shell` release. An
+  install already at or above that version is still used as-is; only a machine
+  below it fetches anything. MariaDB Shell 26.12.2 is the first release with
+  everything the MSM skills teach: `msm.deploy_schema`'s `verify`,
+  `check_drift` and `check_references`, the deployment fingerprint, referenced
+  schemas and the `msm_metadata` VIEW. The sandbox server packages (11.8.10,
+  12.3.4, 13.2.1) now come from that release.
+- `MARIADB_RESTD_VERSION`, the lowest MariaDB REST Daemon the MCP server
+  accepts when an agent sets one up without naming a version, now defaults to
+  `26.12.2`, the newest published rest-daemon release. Client errors such as
+  invalid values, duplicate keys and constraint violations are answered 4xx
+  rather than 500, row group security compares groups at the right level,
+  timed-out queries are killed in time (504), and its Windows x64 package is
+  Authenticode-signed.
+- Skills re-vendored from `mariadb-corporation/mariadb-docs` `agent-skills/`
+  at commit `b5fa141` (synced 2026-12-25). `mariadb-system-versioned-tables`
+  teaches importing an existing history or audit table
+  (`system_versioning_insert_history`), restoring a row to an earlier state,
+  and a faster "as of" lookup of one row by primary key (`ORDER BY row_end
+  LIMIT 1`), and corrects which statements write history rows.
+  The plugin's 88 skills are otherwise unchanged from upstream.
+- The MSM skills teach referenced schemas: another schema's tables and views
+  stored in the project with `msm.import_schema_reference`, foreign keys and
+  views into them, linked MSM projects and renaming a schema others link to,
+  `msm.compare_schema(reference=)`, and `msm.deploy_schema`'s
+  `check_references`, which refuses a deployment before any script runs when
+  the server lacks what the version's foreign keys and views name. The
+  overview and `create` skills cover `msm.compare_schema`.
+- New skill `mariadb-schema-management-extension`: running MSM extensions with
+  `msm.list_extensions` and `msm.run_extension`, also on a diagram, the
+  `msmCoreExt` extensions that ship with msm, and writing, testing and
+  publishing one as a MariaDB Shell plugin function declared with
+  `@plugin_function(..., msm={...})`.
+- `mariadb-schema-management-create` and `-develop` cover the diagram options
+  of `msm.edit_schema_diagram`: the `set_diagram` op (`showIndexes`,
+  `showForeignKeys`, `showSectionNames`, `description`, `pageSettings`,
+  `pages`), whole-page diagram sizes and `set_figure` resizing a figure's
+  height.
 - `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
   `verify` (on by default): after a deployment msm compares the server's
   schema with the release, and a verified deployment leaves a fingerprint row
@@ -15,15 +54,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   the check needs no comparison and no `mariadb-lsp` (`driftCheck.method`
   `fingerprint`). The skills now describe `msm_metadata` as more than a
   diagrams VIEW.
-
 - `mariadb-schema-management-deploy` teaches `msm.deploy_schema`'s
   `check_drift`: before an upgrade it checks that the server's schema and its
   release's version file are unchanged since the deployment. On drift the
   agent shows the user what changed and asks how to go on, and never retries
   without the check by itself. Recommended for shared servers; the project
-  setting `checkDrift` sets the default. Needs a MariaDB Shell newer than
-  26.12.1.
-
+  setting `checkDrift` sets the default.
 - `mariadb-rest-service-create` has a new "What LLMs Often Miss" section: a
   column that holds the owning user's id (`user_id`, `owner_id`,
   `created_by`, ...) gets `@ROWOWNERSHIP` and the view `AUTHENTICATION
@@ -39,6 +75,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
   foreign keys into them). `develop` keeps the schema changes, REST endpoints
   and SOURCE breakout files, and the MSM skills link to the new ones where a
   task needs them. Brings the plugin to 88 skills.
+- The MSM skills (`mariadb-schema-management`, `-deploy`, `-develop`,
+  `-referenced-schemas` and `-extension`) say that `check_references`,
+  `check_drift`, `verify`, referenced schemas and MSM extensions (`msm=`)
+  need MariaDB Shell 26.12.2 or later, where they said "newer than" or "a
+  release after" 26.12.1.
+- The CLI guard also denies the `mariadb-shell -- msm` calls that the MCP
+  tools `msm.import_schema_reference`, `msm.compare_schema`,
+  `msm.list_extensions` and `msm.run_extension` wrap, and names the tool.
+- Version bumped to 26.12.2 to stay in lockstep with the other plugins.
 
 ## [26.12.1] - 2026-12-11
 
